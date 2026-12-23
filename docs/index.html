@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ProGlitch — Errores de precio y vuelos baratos en México</title>
-  <meta name="description" content="Encuentra errores de precio reales en 122 tiendas de México y compara día por día los vuelos más baratos a Europa y Sudamérica sin visa de Estados Unidos." />
+  <title>ProGlitch — Glitches, Promociones y Vuelos en México</title>
+  <meta name="description" content="Radar de errores de precio, catálogo de promociones reales en 122 tiendas de México y calendario visual de vuelos a Toda Europa y Toda Sudamérica sin visa de EE.UU." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -18,8 +18,8 @@
 
       /* Apple iOS 26 / macOS Tahoe Light Liquid Glass */
       --bg: #F3F6FB;
-      --glass: linear-gradient(155deg, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0.52) 52%, rgba(255,255,255,0.74) 100%);
-      --glass-strong: linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.82) 100%);
+      --glass: linear-gradient(155deg, rgba(255,255,255,0.84) 0%, rgba(255,255,255,0.54) 52%, rgba(255,255,255,0.76) 100%);
+      --glass-strong: linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(255,255,255,0.84) 100%);
       --border: rgba(255,255,255,0.92);
       --hairline: rgba(15, 23, 42, 0.07);
       --spec: inset 0 1.5px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(15,23,42,0.035);
@@ -52,7 +52,6 @@
       overflow-x: hidden;
     }
 
-    /* Soft luminous optical sky behind white Liquid Glass */
     .sky {
       position: fixed;
       inset: 0;
@@ -81,7 +80,7 @@
     .app {
       position: relative;
       z-index: 1;
-      max-width: 1320px;
+      max-width: 1340px;
       margin: 0 auto;
       padding: 24px 20px 80px;
       display: flex;
@@ -98,7 +97,7 @@
       border-radius: var(--r-xl);
     }
 
-    /* Apple Floating Navigation Pill */
+    /* Floating Apple Navigation */
     .dock {
       padding: 10px 14px;
       border-radius: var(--r-pill);
@@ -108,146 +107,75 @@
       gap: 16px;
       flex-wrap: wrap;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      padding-left: 6px;
-    }
+    .brand { display: flex; align-items: center; gap: 11px; padding-left: 6px; }
     .brand-dot {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: #0B1220;
-      color: #fff;
-      display: grid;
-      place-items: center;
-      font-weight: 700;
-      font-size: 13px;
-      letter-spacing: -0.04em;
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #0B1220; color: #fff;
+      display: grid; place-items: center;
+      font-weight: 700; font-size: 13px; letter-spacing: -0.04em;
       box-shadow: 0 6px 16px rgba(11,18,32,0.16);
     }
     .brand-name { font-size: 17px; font-weight: 700; letter-spacing: -0.03em; }
     .brand-note { font-size: 11.5px; color: var(--ink-3); }
 
     .nav {
-      display: flex;
-      gap: 4px;
-      padding: 4px;
+      display: flex; gap: 4px; padding: 4px;
       border-radius: var(--r-pill);
       background: rgba(15, 23, 42, 0.05);
       border: 1px solid rgba(255,255,255,0.8);
       overflow-x: auto;
     }
     .nav-btn {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--ink-2);
-      font-family: inherit;
-      font-size: 13.5px;
-      font-weight: 500;
-      padding: 8px 18px;
-      border-radius: var(--r-pill);
-      cursor: pointer;
-      white-space: nowrap;
+      background: transparent; border: 1px solid transparent;
+      color: var(--ink-2); font-family: inherit;
+      font-size: 13.5px; font-weight: 500;
+      padding: 8px 18px; border-radius: var(--r-pill);
+      cursor: pointer; white-space: nowrap;
       transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
+      display: inline-flex; align-items: center; gap: 7px;
     }
     .nav-btn:hover { color: var(--ink); background: rgba(255,255,255,0.55); }
     .nav-btn.active {
-      background: var(--glass-strong);
-      border-color: #fff;
+      background: var(--glass-strong); border-color: #fff;
       box-shadow: 0 4px 14px rgba(15,23,42,0.08);
-      color: var(--ink);
-      font-weight: 600;
+      color: var(--ink); font-weight: 600;
     }
     .nav-count {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 1px 7px;
-      border-radius: var(--r-pill);
-      background: rgba(15,23,42,0.06);
-      color: var(--ink-2);
-      font-variant-numeric: tabular-nums;
+      font-size: 11px; font-weight: 600; padding: 1px 7px;
+      border-radius: var(--r-pill); background: rgba(15,23,42,0.06);
+      color: var(--ink-2); font-variant-numeric: tabular-nums;
     }
     .nav-btn.active .nav-count { background: var(--blue-tint); color: var(--apple-blue); }
 
-    .updated-pill {
-      font-size: 12px;
-      color: var(--ink-3);
-      padding-right: 10px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .live-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--green);
-      display: inline-block;
-    }
+    .updated-pill { font-size: 12px; color: var(--ink-3); padding-right: 10px; display: flex; align-items: center; gap: 6px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; }
 
-    /* Clean Apple KPI Summary Row */
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-    }
-    .kpi {
-      padding: 20px 24px;
-      border-radius: var(--r-lg);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      transition: transform 0.2s ease;
-    }
+    /* KPI Row */
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .kpi { padding: 20px 24px; border-radius: var(--r-lg); display: flex; flex-direction: column; gap: 4px; transition: transform 0.2s ease; }
     .kpi:hover { transform: translateY(-2px); }
     .kpi-lbl { font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
-    .kpi-num {
-      font-size: 32px;
-      font-weight: 700;
-      letter-spacing: -0.04em;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.1;
-    }
+    .kpi-num { font-size: 32px; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1.1; }
     .kpi-num.red { color: var(--red); }
     .kpi-num.blue { color: var(--apple-blue); }
     .kpi-num.green { color: var(--green); }
     .kpi-sub { font-size: 12px; color: var(--ink-3); }
 
     /* Toolbar */
-    .toolbar {
-      padding: 12px 16px;
-      border-radius: var(--r-lg);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .toolbar { padding: 12px 16px; border-radius: var(--r-lg); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .seg {
-      display: inline-flex;
-      gap: 3px;
-      padding: 3px;
+      display: inline-flex; gap: 3px; padding: 3px;
       border-radius: var(--r-pill);
       background: rgba(15, 23, 42, 0.05);
       border: 1px solid rgba(255,255,255,0.8);
       flex-wrap: wrap;
     }
     .seg-btn {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--ink-2);
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 500;
-      padding: 6px 14px;
-      border-radius: var(--r-pill);
-      cursor: pointer;
-      transition: all 0.16s ease;
-      white-space: nowrap;
+      background: transparent; border: 1px solid transparent;
+      color: var(--ink-2); font-family: inherit;
+      font-size: 12.5px; font-weight: 500;
+      padding: 6px 14px; border-radius: var(--r-pill);
+      cursor: pointer; transition: all 0.16s ease; white-space: nowrap;
     }
     .seg-btn:hover { color: var(--ink); }
     .seg-btn.on { background: #fff; border-color: #fff; box-shadow: 0 2px 8px rgba(15,23,42,0.08); color: var(--ink); font-weight: 600; }
@@ -257,75 +185,52 @@
 
     .select-wrap { position: relative; display: inline-flex; align-items: center; }
     .select-wrap::after {
-      content: "";
-      position: absolute;
-      right: 13px;
+      content: ""; position: absolute; right: 13px;
       width: 7px; height: 7px;
       border-right: 1.6px solid var(--ink-2);
       border-bottom: 1.6px solid var(--ink-2);
-      transform: rotate(45deg) translateY(-2px);
-      pointer-events: none;
+      transform: rotate(45deg) translateY(-2px); pointer-events: none;
     }
     .lg-select {
       appearance: none; -webkit-appearance: none;
-      background: rgba(255,255,255,0.78);
-      border: 1px solid #fff;
+      background: rgba(255,255,255,0.78); border: 1px solid #fff;
       box-shadow: 0 2px 8px rgba(15,23,42,0.05);
-      color: var(--ink);
-      border-radius: var(--r-pill);
-      padding: 8px 34px 8px 14px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      outline: none;
+      color: var(--ink); border-radius: var(--r-pill);
+      padding: 8px 34px 8px 14px; font-family: inherit;
+      font-size: 13px; font-weight: 500; cursor: pointer; outline: none;
     }
     .lg-select:hover, .lg-select:focus { background: #fff; }
 
     .lg-search {
-      flex: 1;
-      min-width: 210px;
-      max-width: 340px;
-      background: rgba(255,255,255,0.7);
-      border: 1px solid rgba(255,255,255,0.95);
+      flex: 1; min-width: 200px; max-width: 340px;
+      background: rgba(255,255,255,0.72); border: 1px solid rgba(255,255,255,0.95);
       box-shadow: inset 0 1px 2px rgba(15,23,42,0.04);
-      color: var(--ink);
-      border-radius: var(--r-pill);
-      padding: 8px 16px;
-      font-family: inherit;
-      font-size: 13px;
-      outline: none;
+      color: var(--ink); border-radius: var(--r-pill);
+      padding: 8px 16px; font-family: inherit; font-size: 13px; outline: none;
     }
     .lg-search::placeholder { color: var(--ink-3); }
     .lg-search:focus { background: #fff; box-shadow: 0 0 0 3px rgba(0,113,227,0.14); }
     .meta-txt { margin-left: auto; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
-    /* Clean Trading List (Ofertas) */
+    /* Tables */
     .sheet { overflow: hidden; }
     .sheet-scroll { overflow-x: auto; }
     table.ledger { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     .ledger thead th {
-      text-align: left;
-      padding: 13px 16px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      color: var(--ink-3);
+      text-align: left; padding: 13px 16px; font-size: 11px; font-weight: 600;
+      letter-spacing: 0.03em; color: var(--ink-3);
       border-bottom: 1px solid var(--hairline);
-      background: rgba(255,255,255,0.5);
-      white-space: nowrap;
+      background: rgba(255,255,255,0.5); white-space: nowrap;
     }
     .ledger tbody tr { border-bottom: 1px solid rgba(15,23,42,0.055); transition: background 0.15s ease; }
     .ledger tbody tr:last-child { border-bottom: none; }
-    .ledger tbody tr:hover { background: rgba(255,255,255,0.72); }
+    .ledger tbody tr:hover { background: rgba(255,255,255,0.74); }
     .ledger td { padding: 13px 16px; vertical-align: middle; }
 
     .asset { display: flex; align-items: center; gap: 12px; min-width: 260px; max-width: 440px; }
     .thumb {
-      width: 46px; height: 46px; flex-shrink: 0;
-      border-radius: 13px; background: #fff;
-      border: 1px solid rgba(15,23,42,0.07);
-      box-shadow: 0 3px 10px rgba(15,23,42,0.05);
+      width: 46px; height: 46px; flex-shrink: 0; border-radius: 13px; background: #fff;
+      border: 1px solid rgba(15,23,42,0.07); box-shadow: 0 3px 10px rgba(15,23,42,0.05);
       overflow: hidden; display: grid; place-items: center;
     }
     .thumb img { width: 100%; height: 100%; object-fit: cover; }
@@ -333,11 +238,7 @@
     .a-title { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .a-sub { margin-top: 2px; font-size: 11.5px; color: var(--ink-3); }
 
-    .chip {
-      display: inline-flex; align-items: center;
-      padding: 4px 10px; border-radius: var(--r-pill);
-      font-size: 11.5px; font-weight: 600; white-space: nowrap;
-    }
+    .chip { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
     .chip.red { background: var(--red-tint); color: var(--red); }
     .chip.amber { background: var(--amber-tint); color: var(--amber); }
     .chip.green { background: var(--green-tint); color: var(--green); }
@@ -353,8 +254,7 @@
     .btn {
       display: inline-flex; align-items: center; justify-content: center;
       padding: 7px 14px; border-radius: var(--r-pill);
-      background: rgba(255,255,255,0.88);
-      border: 1px solid rgba(15,23,42,0.10);
+      background: rgba(255,255,255,0.88); border: 1px solid rgba(15,23,42,0.10);
       box-shadow: 0 2px 6px rgba(15,23,42,0.04);
       color: var(--ink); font-size: 12px; font-weight: 600;
       white-space: nowrap; cursor: pointer; transition: all 0.16s ease;
@@ -365,48 +265,37 @@
     .btn-blue { background: var(--apple-blue); border-color: var(--apple-blue); color: #fff; box-shadow: 0 4px 14px rgba(0,113,227,0.24); }
     .btn-blue:hover { background: #0077ED; color: #fff; }
 
-    /* === APPLE TRAVEL MASTER-DETAIL 365-DAY FLIGHT EXPLORER === */
+    /* === APPLE VISUAL MONTHLY CALENDAR FLIGHT EXPLORER === */
     .flight-layout {
       display: grid;
-      grid-template-columns: 340px 1fr;
+      grid-template-columns: 310px 1fr;
       gap: 18px;
       align-items: start;
     }
     .dest-sidebar {
-      padding: 14px;
-      border-radius: var(--r-xl);
-      max-height: 760px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      padding: 14px; border-radius: var(--r-xl);
+      max-height: 780px; display: flex; flex-direction: column; gap: 10px;
     }
-    .dest-list {
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding-right: 4px;
-    }
+    .dest-list { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; }
     .dest-item {
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: var(--r-md);
-      padding: 11px 14px;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      transition: all 0.15s ease;
-      font-family: inherit;
+      width: 100%; text-align: left; background: transparent;
+      border: 1px solid transparent; border-radius: var(--r-md);
+      padding: 11px 14px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      transition: all 0.15s ease; font-family: inherit;
     }
     .dest-item:hover { background: rgba(255,255,255,0.62); }
     .dest-item.selected {
-      background: #FFFFFF;
-      border-color: #FFFFFF;
-      box-shadow: 0 6px 20px rgba(15,23,42,0.08);
+      background: #FFFFFF; border-color: #FFFFFF;
+      box-shadow: 0 6px 20px rgba(15,23,42,0.09);
+    }
+    .dest-item.region-item {
+      background: rgba(0, 113, 227, 0.06);
+      border-color: rgba(0, 113, 227, 0.14);
+    }
+    .dest-item.region-item.selected {
+      background: #FFFFFF; border-color: var(--apple-blue);
+      box-shadow: 0 6px 20px rgba(0,113,227,0.14);
     }
     .d-city { font-size: 14px; font-weight: 600; color: var(--ink); }
     .d-meta { font-size: 11.5px; color: var(--ink-3); margin-top: 1px; }
@@ -415,91 +304,92 @@
     .d-price span { font-size: 10.5px; color: var(--green); font-weight: 600; }
 
     .cal-stage {
-      padding: 24px 26px;
-      border-radius: var(--r-xl);
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      min-height: 520px;
+      padding: 24px 26px; border-radius: var(--r-xl);
+      display: flex; flex-direction: column; gap: 18px;
     }
-    .cal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
+    .cal-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
     .cal-title { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
     .cal-sub { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
 
     .best-banner {
-      padding: 16px 20px;
-      border-radius: var(--r-lg);
-      background: rgba(255,255,255,0.78);
-      border: 1px solid #fff;
+      padding: 15px 20px; border-radius: var(--r-lg);
+      background: rgba(255,255,255,0.82); border: 1px solid #fff;
       box-shadow: 0 6px 20px rgba(15,23,42,0.05);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
     }
     .best-text { font-size: 14px; color: var(--ink); }
     .best-text strong { font-weight: 700; color: var(--green); }
 
-    .month-group { display: flex; flex-direction: column; gap: 8px; }
-    .month-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--ink-2);
-      padding: 6px 4px 2px;
-      text-transform: capitalize;
+    /* Month selector pills */
+    .month-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
-    .day-rows {
-      display: flex;
-      flex-direction: column;
-      background: rgba(255,255,255,0.62);
-      border: 1px solid rgba(255,255,255,0.92);
-      border-radius: var(--r-lg);
-      overflow: hidden;
+    .month-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    .m-pill {
+      background: rgba(255,255,255,0.62); border: 1px solid rgba(255,255,255,0.92);
+      color: var(--ink-2); font-family: inherit; font-size: 12.5px; font-weight: 600;
+      padding: 7px 14px; border-radius: var(--r-pill); cursor: pointer;
+      transition: all 0.16s ease; text-transform: capitalize;
     }
-    .day-row {
-      display: grid;
-      grid-template-columns: 165px 1fr 120px 110px 88px;
-      align-items: center;
-      gap: 12px;
-      padding: 11px 16px;
-      border-bottom: 1px solid rgba(15,23,42,0.055);
-      transition: background 0.14s ease;
+    .m-pill:hover { background: #fff; color: var(--ink); }
+    .m-pill.active { background: #0B1220; border-color: #0B1220; color: #fff; box-shadow: 0 4px 12px rgba(11,18,32,0.18); }
+
+    /* Real 7-column Apple Monthly Calendar Grid */
+    .cal-weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;
+      padding: 0 2px;
     }
-    .day-row:last-child { border-bottom: none; }
-    .day-row:hover { background: rgba(255,255,255,0.9); }
-    .day-date { font-size: 13px; font-weight: 600; color: var(--ink); }
-    .day-ret { font-size: 11.5px; color: var(--ink-3); }
-    .day-airline { font-size: 12.5px; color: var(--ink-2); font-weight: 500; }
-    .bar-track { height: 7px; border-radius: 99px; background: rgba(15,23,42,0.07); overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 99px; }
-    .day-price { text-align: right; font-size: 14.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .day-price.cheap { color: var(--green); }
+    .cal-wd {
+      text-align: center; font-size: 11px; font-weight: 600;
+      color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .cal-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;
+    }
+    .cal-cell {
+      min-height: 86px;
+      border-radius: var(--r-md);
+      padding: 9px 10px;
+      background: rgba(255,255,255,0.44);
+      border: 1px solid rgba(255,255,255,0.75);
+      display: flex; flex-direction: column; justify-content: space-between;
+      transition: all 0.16s ease;
+    }
+    .cal-cell.empty-pad { background: transparent; border-color: transparent; }
+    .cal-cell.has-fare {
+      background: rgba(255,255,255,0.84);
+      border-color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(15,23,42,0.05);
+      cursor: pointer;
+    }
+    .cal-cell.has-fare:hover {
+      background: #FFFFFF;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(15,23,42,0.10);
+    }
+    .cal-cell.cheapest {
+      background: linear-gradient(180deg, rgba(14,138,78,0.14) 0%, rgba(255,255,255,0.92) 100%);
+      border-color: rgba(14,138,78,0.38);
+    }
+    .c-day { font-size: 12px; font-weight: 600; color: var(--ink-3); display: flex; justify-content: space-between; align-items: center; }
+    .c-orig { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--ink-3); background: rgba(15,23,42,0.05); padding: 1px 5px; border-radius: 6px; }
+    .c-price { font-size: 14.5px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 6px; }
+    .cal-cell.cheapest .c-price { color: var(--green); }
+    .c-sub { font-size: 10.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .c-none { font-size: 11px; color: rgba(122,134,153,0.45); margin-top: auto; }
 
     .panel { display: none; flex-direction: column; gap: 18px; }
     .panel.active { display: flex; }
-
     .empty { padding: 48px 20px; text-align: center; color: var(--ink-2); font-size: 14px; }
+    footer { text-align: center; font-size: 12px; color: var(--ink-3); padding-top: 8px; }
 
-    footer {
-      text-align: center;
-      font-size: 12px;
-      color: var(--ink-3);
-      padding-top: 8px;
-    }
-
-    @media (max-width: 960px) {
+    @media (max-width: 980px) {
       .kpis { grid-template-columns: repeat(2, 1fr); }
       .flight-layout { grid-template-columns: 1fr; }
-      .dest-sidebar { max-height: 320px; }
-      .day-row { grid-template-columns: 1fr auto auto; }
-      .day-airline, .bar-track { display: none; }
+      .dest-sidebar { max-height: 290px; }
+      .cal-cell { min-height: 70px; padding: 6px; }
+      .c-price { font-size: 12px; }
+      .c-orig { display: none; }
       .dock { border-radius: var(--r-xl); }
     }
   </style>
@@ -512,20 +402,19 @@
   </div>
 
   <div class="app">
-    <!-- Floating Apple Navigation -->
     <header class="glass dock">
       <div class="brand">
         <div class="brand-dot">PG</div>
         <div>
           <div class="brand-name">ProGlitch</div>
-          <div class="brand-note">Precios reales y vuelos sin visa de EE.UU.</div>
+          <div class="brand-note">Glitches, promociones reales y vuelos sin visa de EE.UU.</div>
         </div>
       </div>
 
       <nav class="nav" aria-label="Navegación">
-        <button class="nav-btn active" data-tab="radar" type="button">Ofertas <span class="nav-count" id="b-radar">—</span></button>
+        <button class="nav-btn active" data-tab="radar" type="button">Glitches <span class="nav-count" id="b-radar">—</span></button>
+        <button class="nav-btn" data-tab="promos" type="button">Promociones <span class="nav-count" id="b-promos">—</span></button>
         <button class="nav-btn" data-tab="flights" type="button">Vuelos <span class="nav-count" id="b-flights">50</span></button>
-        <button class="nav-btn" data-tab="catalog" type="button">Colecciones</button>
         <button class="nav-btn" data-tab="health" type="button">Tiendas <span class="nav-count" id="b-health">—</span></button>
       </nav>
 
@@ -535,17 +424,16 @@
       </div>
     </header>
 
-    <!-- Human KPI Summary -->
     <section class="kpis" aria-label="Resumen">
       <div class="glass kpi">
-        <span class="kpi-lbl">Posibles errores de precio</span>
+        <span class="kpi-lbl">Glitches y errores de precio</span>
         <span class="kpi-num red" id="k-errors">—</span>
-        <span class="kpi-sub">Caídas anómalas o arbitraje</span>
+        <span class="kpi-sub">Caídas extremas y arbitraje</span>
       </div>
       <div class="glass kpi">
-        <span class="kpi-lbl">Descuentos desde 50%</span>
-        <span class="kpi-num blue" id="k-deals">—</span>
-        <span class="kpi-sub">Disponibles para comprar hoy</span>
+        <span class="kpi-lbl">Promociones vigentes</span>
+        <span class="kpi-num blue" id="k-promos">—</span>
+        <span class="kpi-sub">Catálogo ≥25% en todas las categorías</span>
       </div>
       <div class="glass kpi">
         <span class="kpi-lbl">Tiendas conectadas</span>
@@ -559,7 +447,7 @@
       </div>
     </section>
 
-    <!-- TAB 1: OFERTAS Y ERRORES -->
+    <!-- TAB 1: GLITCHES Y REMATES IRREPETIBLES -->
     <section id="panel-radar" class="panel active">
       <div class="glass toolbar">
         <div class="seg" id="archPills">
@@ -617,18 +505,58 @@
       </div>
     </section>
 
-    <!-- TAB 2: VUELOS DÍA POR DÍA (50 DESTINOS ACTIVOS EUROPA & SUDAMÉRICA) -->
+    <!-- TAB 2: CATÁLOGO COMPLETO DE PROMOCIONES (>=25%) -->
+    <section id="panel-promos" class="panel">
+      <div class="glass toolbar">
+        <div class="seg" id="pArchPills">
+          <button class="seg-btn on" data-parch="all" type="button">Todo el catálogo</button>
+          <button class="seg-btn" data-parch="oldmoney" type="button">Estilo Old Money</button>
+          <button class="seg-btn" data-parch="casa" type="button">Armar Casa</button>
+          <button class="seg-btn" data-parch="novia" type="button">Regalos Novia</button>
+        </div>
+        <div class="select-wrap">
+          <select class="lg-select" id="pCatFilter" aria-label="Categoría promoción">
+            <option value="all">Todas las categorías</option>
+          </select>
+        </div>
+        <input class="lg-search" id="pSearch" type="search" placeholder="Buscar perfumes, relojes, ropa, electrodomésticos..." />
+        <span class="meta-txt" id="promosMeta">—</span>
+      </div>
+
+      <div class="glass sheet">
+        <div class="sheet-scroll">
+          <table class="ledger">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th class="num">Precio hoy</th>
+                <th class="num">Descuento</th>
+                <th class="num">Te ahorras</th>
+                <th class="num">Comprar</th>
+              </tr>
+            </thead>
+            <tbody id="promosBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: VUELOS EN MODO CALENDARIO APPLE (CUALQUIER SALIDA MX -> TODA EUROPA / TODA SUDAMÉRICA) -->
     <section id="panel-flights" class="panel">
       <div class="glass toolbar">
-        <div class="seg" id="fOrigPills">
-          <button class="seg-btn on" data-orig="MEX" type="button">Desde AICM</button>
-          <button class="seg-btn" data-orig="NLU" type="button">Desde AIFA</button>
-          <button class="seg-btn" data-orig="TLC" type="button">Desde Toluca</button>
-          <button class="seg-btn" data-orig="QRO" type="button">Desde Querétaro</button>
-          <button class="seg-btn" data-orig="MID" type="button">Desde Mérida</button>
+        <div class="select-wrap">
+          <select class="lg-select" id="fOrigSelect" aria-label="Aeropuerto de salida">
+            <option value="ALL">Cualquier salida MX (más barato entre los 5)</option>
+            <option value="MEX">Solo desde CDMX · AICM</option>
+            <option value="NLU">Solo desde CDMX · AIFA</option>
+            <option value="TLC">Solo desde Toluca</option>
+            <option value="QRO">Solo desde Querétaro</option>
+            <option value="MID">Solo desde Mérida</option>
+          </select>
         </div>
         <div class="seg" id="fRegPills">
-          <button class="seg-btn on" data-reg="all" type="button">Todos (50)</button>
+          <button class="seg-btn on" data-reg="all" type="button">Todos</button>
           <button class="seg-btn" data-reg="Europa" type="button">Europa (32)</button>
           <button class="seg-btn" data-reg="Sudamérica" type="button">Sudamérica (18)</button>
         </div>
@@ -636,47 +564,15 @@
       </div>
 
       <div class="flight-layout">
-        <!-- Left: 50 Active Destinations -->
         <aside class="glass dest-sidebar">
           <div style="padding:4px 8px;font-size:12px;font-weight:600;color:var(--ink-2);">
-            Destinos con vuelos activos (sin escala en EE.UU.)
+            Elige región completa o ciudad
           </div>
           <div class="dest-list" id="destList"></div>
         </aside>
 
-        <!-- Right: Day-by-Day 365d Stage -->
         <div class="glass cal-stage" id="calStage">
-          <div class="empty">Selecciona una ciudad a la izquierda para ver los precios día por día.</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: COLECCIONES -->
-    <section id="panel-catalog" class="panel">
-      <div class="glass toolbar">
-        <div class="seg" id="vertPills">
-          <button class="seg-btn on" data-vert="apple" type="button">Apple</button>
-          <button class="seg-btn" data-vert="electro" type="button">Línea blanca</button>
-          <button class="seg-btn" data-vert="celulares" type="button">Celulares</button>
-          <button class="seg-btn" data-vert="relojes" type="button">Relojes</button>
-          <button class="seg-btn" data-vert="joyas" type="button">Joyería</button>
-          <button class="seg-btn" data-vert="motos" type="button">Motos y bicis</button>
-        </div>
-      </div>
-      <div class="glass sheet">
-        <div class="sheet-scroll">
-          <table class="ledger">
-            <thead>
-              <tr>
-                <th>Tienda</th>
-                <th>Producto</th>
-                <th class="num">Precio</th>
-                <th class="num">Antes</th>
-                <th class="num">Ver</th>
-              </tr>
-            </thead>
-            <tbody id="catalogBody"></tbody>
-          </table>
+          <div class="empty">Cargando calendario de vuelos...</div>
         </div>
       </div>
     </section>
@@ -701,7 +597,7 @@
       </div>
     </section>
 
-    <footer>ProGlitch · Precios reales verificados en México · Vuelos a Europa y Sudamérica sin visa de EE.UU.</footer>
+    <footer>ProGlitch · Glitches, promociones reales en México y vuelos sin visa de EE.UU.</footer>
   </div>
 
   <script>
@@ -709,17 +605,14 @@
       data: null,
       cal: null,
       tab: 'radar',
-      arch: 'all',
-      tier: 'all',
-      cat: 'all',
-      sort: 'priority',
-      q: '',
-      fOrig: 'MEX',
+      arch: 'all', tier: 'all', cat: 'all', sort: 'priority', q: '',
+      pArch: 'all', pCat: 'all', pQ: '',
+      fOrig: 'ALL',        // Default: automatically picks cheapest among MEX, NLU, TLC, QRO, MID!
       fReg: 'all',
       fQ: '',
-      fDest: 'MAD',
-      fMode: 'ida', // 'ida' | 'vuelta' | 'redondo'
-      vert: 'apple'
+      fDest: 'ALL_EU',     // Default: Toda Europa (any city, cheapest entry to Europe each day!)
+      fMode: 'ida',        // 'ida' | 'vuelta' | 'redondo'
+      fMonth: null         // Selected YYYY-MM in the visual calendar
     };
 
     const ARCH_CATS = {
@@ -728,14 +621,7 @@
       novia: new Set(['joyeria', 'skincare', 'ropa_lujo', 'relojeria', 'lentes'])
     };
 
-    const ORIG_LABELS = {
-      MEX: 'CDMX (AICM)',
-      NLU: 'CDMX (AIFA)',
-      TLC: 'Toluca',
-      QRO: 'Querétaro',
-      MID: 'Mérida'
-    };
-
+    const ORIG_SHORT = { MEX: 'AICM', NLU: 'AIFA', TLC: 'Toluca', QRO: 'Querétaro', MID: 'Mérida' };
     const AIRLINES = {
       VB: 'Viva Aerobus', Y4: 'Volaris', DM: 'Arajet', AM: 'Aeroméxico',
       CM: 'Copa Airlines', AV: 'Avianca', LA: 'LATAM', IB: 'Iberia',
@@ -744,22 +630,23 @@
       AY: 'Finnair', TP: 'TAP Portugal', AZ: 'ITA Airways', LX: 'SWISS',
       P5: 'Wingo', E9: 'Iberojet', '2W': 'World2Fly', BF: 'French Bee'
     };
-
-    const DAYS_ES = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
     const MONTHS_FULL = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
     const MONTHS_SHORT = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 
     const mxn = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { maximumFractionDigits: 0 });
     const esc = (v) => String(v || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
-    function humanDay(iso) {
-      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
-      const [y, m, d] = iso.split('-').map(Number);
-      const dt = new Date(Date.UTC(y, m - 1, d));
-      return `${DAYS_ES[dt.getUTCDay()]} ${d} ${MONTHS_SHORT[m - 1]}`;
+    function fmtShortDay(iso) {
+      if (!iso) return '';
+      const [, m, d] = iso.split('-').map(Number);
+      return `${d} ${MONTHS_SHORT[m - 1]}`;
     }
-    function monthHeader(iso) {
-      const [y, m] = iso.split('-').map(Number);
+    function fmtMonth(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      return `${MONTHS_SHORT[m - 1]} ${y}`;
+    }
+    function fmtMonthFull(ym) {
+      const [y, m] = ym.split('-').map(Number);
       return `${MONTHS_FULL[m - 1]} ${y}`;
     }
 
@@ -773,7 +660,7 @@
       </svg>`;
     }
 
-    // Navigation
+    // Tabs
     document.querySelectorAll('.nav-btn').forEach((b) => {
       b.addEventListener('click', () => {
         S.tab = b.dataset.tab;
@@ -782,12 +669,9 @@
       });
     });
 
+    // Glitches filters
     document.querySelectorAll('#archPills .seg-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        S.arch = b.dataset.arch;
-        document.querySelectorAll('#archPills .seg-btn').forEach((x) => x.classList.toggle('on', x === b));
-        renderDeals();
-      });
+      b.addEventListener('click', () => { S.arch = b.dataset.arch; document.querySelectorAll('#archPills .seg-btn').forEach((x) => x.classList.toggle('on', x === b)); renderDeals(); });
     });
     document.querySelectorAll('#tierPills .seg-btn').forEach((b) => {
       b.addEventListener('click', () => {
@@ -804,30 +688,19 @@
     document.getElementById('sortBy').addEventListener('change', (e) => { S.sort = e.target.value; renderDeals(); });
     document.getElementById('searchInput').addEventListener('input', (e) => { S.q = e.target.value.trim().toLowerCase(); renderDeals(); });
 
-    // Flight filters
-    document.querySelectorAll('#fOrigPills .seg-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        S.fOrig = b.dataset.orig;
-        document.querySelectorAll('#fOrigPills .seg-btn').forEach((x) => x.classList.toggle('on', x === b));
-        renderFlightExplorer();
-      });
+    // Promos filters
+    document.querySelectorAll('#pArchPills .seg-btn').forEach((b) => {
+      b.addEventListener('click', () => { S.pArch = b.dataset.parch; document.querySelectorAll('#pArchPills .seg-btn').forEach((x) => x.classList.toggle('on', x === b)); renderPromos(); });
     });
+    document.getElementById('pCatFilter').addEventListener('change', (e) => { S.pCat = e.target.value; renderPromos(); });
+    document.getElementById('pSearch').addEventListener('input', (e) => { S.pQ = e.target.value.trim().toLowerCase(); renderPromos(); });
+
+    // Flights filters
+    document.getElementById('fOrigSelect').addEventListener('change', (e) => { S.fOrig = e.target.value; S.fMonth = null; renderFlightExplorer(); });
     document.querySelectorAll('#fRegPills .seg-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        S.fReg = b.dataset.reg;
-        document.querySelectorAll('#fRegPills .seg-btn').forEach((x) => x.classList.toggle('on', x === b));
-        renderFlightExplorer();
-      });
+      b.addEventListener('click', () => { S.fReg = b.dataset.reg; document.querySelectorAll('#fRegPills .seg-btn').forEach((x) => x.classList.toggle('on', x === b)); renderFlightExplorer(); });
     });
     document.getElementById('fSearch').addEventListener('input', (e) => { S.fQ = e.target.value.trim().toLowerCase(); renderFlightExplorer(); });
-
-    document.querySelectorAll('#vertPills .seg-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        S.vert = b.dataset.vert;
-        document.querySelectorAll('#vertPills .seg-btn').forEach((x) => x.classList.toggle('on', x === b));
-        renderCatalog();
-      });
-    });
 
     const rankOf = (t) => t === 'error_humano' ? 0 : t === 'remate_fuerte' ? 1 : 2;
     const chipOf = (t) => t === 'error_humano' ? 'red' : t === 'remate_fuerte' ? 'amber' : 'green';
@@ -848,29 +721,16 @@
       document.getElementById('resultsMeta').textContent = `${list.length} resultados`;
       const body = document.getElementById('dealsBody');
       if (!list.length) {
-        body.innerHTML = '<tr><td colspan="7" class="empty">No encontramos productos con ese filtro. Prueba otra búsqueda.</td></tr>';
+        body.innerHTML = '<tr><td colspan="7" class="empty">No encontramos productos con ese filtro.</td></tr>';
         return;
       }
-
       body.innerHTML = list.map((d) => {
         const sav = Math.max(0, (d.reference_price || 0) - (d.detected_price || 0));
-        const img = d.image_url
-          ? `<img src="${esc(d.image_url)}" alt="" loading="lazy" onerror="this.outerHTML='<span>MX</span>'" />`
-          : `<span>${esc(d.category.slice(0, 3))}</span>`;
-        const cartBtn = d.cart_url
-          ? `<a class="btn btn-primary" href="${esc(d.cart_url)}" target="_blank" rel="noopener">Al carrito</a>`
-          : '';
+        const img = d.image_url ? `<img src="${esc(d.image_url)}" alt="" loading="lazy" onerror="this.outerHTML='<span>MX</span>'" />` : `<span>${esc(d.category.slice(0,3))}</span>`;
+        const cartBtn = d.cart_url ? `<a class="btn btn-primary" href="${esc(d.cart_url)}" target="_blank" rel="noopener">Al carrito</a>` : '';
         return `
           <tr>
-            <td>
-              <div class="asset">
-                <div class="thumb">${img}</div>
-                <div>
-                  <div class="a-title">${esc(d.title)}</div>
-                  <div class="a-sub">${esc(d.store.replace(/_/g, ' '))} · ${esc(d.category.replace(/_/g, ' '))}</div>
-                </div>
-              </div>
-            </td>
+            <td><div class="asset"><div class="thumb">${img}</div><div><div class="a-title">${esc(d.title)}</div><div class="a-sub">${esc(d.store.replace(/_/g,' '))} · ${esc(d.category.replace(/_/g,' '))}</div></div></div></td>
             <td><span class="chip ${chipOf(d.tier)}">${esc(d.signal)}</span></td>
             <td>${dropSpark(d.discount_pct, d.tier)}</td>
             <td class="num"><span class="p-now">${mxn(d.detected_price)}</span><span class="p-old">${mxn(d.reference_price)}</span></td>
@@ -881,174 +741,249 @@
       }).join('');
     }
 
-    function minPriceFor(orig, dest) {
-      if (!S.cal || !S.cal.calendar || !S.cal.calendar[orig] || !S.cal.calendar[orig][dest]) return null;
-      const b = S.cal.calendar[orig][dest];
-      const idaMin = b.ida && b.ida.length ? Math.min(...b.ida.map((x) => x[1])) : null;
-      const rtMin = b.redondo && b.redondo.length ? Math.min(...b.redondo.map((x) => x[2])) : null;
-      return { idaMin, rtMin, count: (b.ida?.length || 0) + (b.vuelta?.length || 0) + (b.redondo?.length || 0) };
+    function renderPromos() {
+      if (!S.data) return;
+      let list = (S.data.promos || []).slice();
+      if (S.pArch !== 'all' && ARCH_CATS[S.pArch]) list = list.filter((p) => ARCH_CATS[S.pArch].has(p.category));
+      if (S.pCat !== 'all') list = list.filter((p) => p.category === S.pCat);
+      if (S.pQ) list = list.filter((p) => (p.title + ' ' + p.store + ' ' + p.category).toLowerCase().includes(S.pQ));
+
+      document.getElementById('promosMeta').textContent = `${list.length} promociones`;
+      const body = document.getElementById('promosBody');
+      if (!list.length) {
+        body.innerHTML = '<tr><td colspan="6" class="empty">Sin promociones con ese filtro.</td></tr>';
+        return;
+      }
+      body.innerHTML = list.map((p) => {
+        const sav = Math.max(0, (p.reference_price || 0) - (p.detected_price || 0));
+        const img = p.image_url ? `<img src="${esc(p.image_url)}" alt="" loading="lazy" onerror="this.outerHTML='<span>MX</span>'" />` : `<span>${esc(p.category.slice(0,3))}</span>`;
+        const cartBtn = p.cart_url ? `<a class="btn btn-primary" href="${esc(p.cart_url)}" target="_blank" rel="noopener">Al carrito</a>` : '';
+        return `
+          <tr>
+            <td><div class="asset"><div class="thumb">${img}</div><div><div class="a-title">${esc(p.title)}</div><div class="a-sub">${esc(p.store.replace(/_/g,' '))}</div></div></div></td>
+            <td><span class="chip blue">${esc(p.category.replace(/_/g,' '))}</span></td>
+            <td class="num"><span class="p-now">${mxn(p.detected_price)}</span><span class="p-old">${mxn(p.reference_price)}</span></td>
+            <td class="num"><span class="chip green">-${Math.round(p.discount_pct)}%</span></td>
+            <td class="num"><span class="p-save">${mxn(sav)}</span></td>
+            <td class="num"><div class="btn-group">${cartBtn}<a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">Ver ↗</a></div></td>
+          </tr>`;
+      }).join('');
+    }
+
+    // Aggregates cheapest fare PER DAY across all selected origins (default ALL 5 MX airports)
+    // and across all cities in Europe (ALL_EU) or South America (ALL_SA) or one city!
+    function getAggregatedDayMap(destKey, mode) {
+      if (!S.cal) return {};
+      const origins = S.fOrig === 'ALL' ? S.cal.origins : [S.fOrig];
+      const cityMap = Object.fromEntries(S.cal.destinations.map((d) => [d.code, d]));
+      let targetCodes = [destKey];
+      if (destKey === 'ALL_EU') targetCodes = S.cal.destinations.filter((d) => d.region === 'Europa').map((d) => d.code);
+      if (destKey === 'ALL_SA') targetCodes = S.cal.destinations.filter((d) => d.region === 'Sudamérica').map((d) => d.code);
+
+      const byDay = {}; // YYYY-MM-DD -> { dep, ret, price, carrier, orig, dest, city }
+      for (const orig of origins) {
+        const origData = S.cal.calendar[orig] || {};
+        for (const code of targetCodes) {
+          const rows = (origData[code] && origData[code][mode]) || [];
+          for (const r of rows) {
+            const dep = r[0];
+            if (!dep) continue;
+            const ret = mode === 'redondo' ? r[1] : '';
+            const price = mode === 'redondo' ? r[2] : r[1];
+            const carrier = mode === 'redondo' ? r[3] : r[2];
+            if (!byDay[dep] || price < byDay[dep].price) {
+              byDay[dep] = {
+                dep, ret, price, carrier, orig, dest: code,
+                city: (cityMap[code] && cityMap[code].city) || code
+              };
+            }
+          }
+        }
+      }
+      return byDay;
+    }
+
+    function minForDest(destKey) {
+      const idaMap = getAggregatedDayMap(destKey, 'ida');
+      const idaVals = Object.values(idaMap).map((x) => x.price);
+      if (idaVals.length) return { price: Math.min(...idaVals), label: 'solo ida' };
+      const rtMap = getAggregatedDayMap(destKey, 'redondo');
+      const rtVals = Object.values(rtMap).map((x) => x.price);
+      if (rtVals.length) return { price: Math.min(...rtVals), label: 'redondo' };
+      return null;
     }
 
     function renderFlightExplorer() {
       if (!S.cal) return;
+      const euMin = minForDest('ALL_EU');
+      const saMin = minForDest('ALL_SA');
+
       let dests = S.cal.destinations.slice();
       if (S.fReg !== 'all') dests = dests.filter((d) => d.region === S.fReg);
       if (S.fQ) dests = dests.filter((d) => (d.city + ' ' + d.code + ' ' + d.region).toLowerCase().includes(S.fQ));
 
-      // Sort: destinations with live prices first (cheapest first)
       dests.sort((a, b) => {
-        const pa = minPriceFor(S.fOrig, a.code);
-        const pb = minPriceFor(S.fOrig, b.code);
-        const va = pa ? (pa.idaMin || pa.rtMin || 999999) : 999999;
-        const vb = pb ? (pb.idaMin || pb.rtMin || 999999) : 999999;
-        return va - vb;
+        const pa = minForDest(a.code);
+        const pb = minForDest(b.code);
+        return (pa ? pa.price : 999999) - (pb ? pb.price : 999999);
       });
 
-      if (dests.length && !dests.some((d) => d.code === S.fDest)) {
-        S.fDest = dests[0].code;
+      const regionCards = [];
+      if (S.fReg !== 'Sudamérica' && !S.fQ) {
+        regionCards.push({
+          code: 'ALL_EU', city: 'Toda Europa', meta: '32 ciudades · llega barato y muévete en tren',
+          min: euMin, isRegion: true
+        });
+      }
+      if (S.fReg !== 'Europa' && !S.fQ) {
+        regionCards.push({
+          code: 'ALL_SA', city: 'Toda Sudamérica', meta: '18 ciudades · entrada más barata por día',
+          min: saMin, isRegion: true
+        });
       }
 
       const listEl = document.getElementById('destList');
-      listEl.innerHTML = dests.map((d) => {
-        const p = minPriceFor(S.fOrig, d.code);
-        const priceHtml = p && (p.idaMin || p.rtMin)
-          ? `<strong>${mxn(p.idaMin || p.rtMin)}</strong><span>${p.idaMin ? 'solo ida' : 'redondo'}</span>`
-          : `<span style="color:var(--ink-3);font-weight:500;">Sin fechas hoy</span>`;
-        return `
-          <button class="dest-item ${d.code === S.fDest ? 'selected' : ''}" data-dest="${d.code}" type="button">
-            <div>
-              <div class="d-city">${esc(d.city)}</div>
-              <div class="d-meta">${esc(d.region)} · ${esc(d.code)}</div>
-            </div>
-            <div class="d-price">${priceHtml}</div>
-          </button>`;
-      }).join('') || '<div class="empty">Sin ciudades con ese nombre.</div>';
+      listEl.innerHTML = [
+        ...regionCards.map((rc) => `
+          <button class="dest-item region-item ${S.fDest === rc.code ? 'selected' : ''}" data-dest="${rc.code}" type="button">
+            <div><div class="d-city">${esc(rc.city)}</div><div class="d-meta">${esc(rc.meta)}</div></div>
+            <div class="d-price">${rc.min ? `<strong>${mxn(rc.min.price)}</strong><span>${rc.min.label}</span>` : '<span>—</span>'}</div>
+          </button>`),
+        ...dests.map((d) => {
+          const m = minForDest(d.code);
+          return `
+            <button class="dest-item ${S.fDest === d.code ? 'selected' : ''}" data-dest="${d.code}" type="button">
+              <div><div class="d-city">${esc(d.city)}</div><div class="d-meta">${esc(d.region)} · ${esc(d.code)}</div></div>
+              <div class="d-price">${m ? `<strong>${mxn(m.price)}</strong><span>${m.label}</span>` : '<span style="color:var(--ink-3)">—</span>'}</div>
+            </button>`;
+        })
+      ].join('');
 
       listEl.querySelectorAll('.dest-item').forEach((btn) => {
         btn.addEventListener('click', () => {
           S.fDest = btn.dataset.dest;
+          S.fMonth = null;
           renderFlightExplorer();
         });
       });
 
-      renderCalendarStage();
+      renderCalendarGrid();
     }
 
-    function renderCalendarStage() {
+    function renderCalendarGrid() {
       const stage = document.getElementById('calStage');
       if (!S.cal) return;
-      const destObj = S.cal.destinations.find((d) => d.code === S.fDest) || { code: S.fDest, city: S.fDest, region: 'Europa' };
-      const origName = ORIG_LABELS[S.fOrig] || S.fOrig;
-      const bucket = (S.cal.calendar[S.fOrig] && S.cal.calendar[S.fOrig][S.fDest]) || { ida: [], vuelta: [], redondo: [] };
 
-      const rows = bucket[S.fMode] || [];
-      const modeLabel = S.fMode === 'ida' ? 'Solo ida' : S.fMode === 'vuelta' ? 'Solo vuelta' : 'Redondo';
-      const routeTitle = S.fMode === 'vuelta'
-        ? `${destObj.city} (${destObj.code}) → ${origName}`
-        : `${origName} → ${destObj.city} (${destObj.code})`;
+      const dayMap = getAggregatedDayMap(S.fDest, S.fMode);
+      const idaCnt = Object.keys(getAggregatedDayMap(S.fDest, 'ida')).length;
+      const vueCnt = Object.keys(getAggregatedDayMap(S.fDest, 'vuelta')).length;
+      const redCnt = Object.keys(getAggregatedDayMap(S.fDest, 'redondo')).length;
 
-      let bodyHtml = '';
-      if (!rows.length) {
-        const gfAll = `https://www.google.com/travel/flights?q=Flights%20from%20${S.fOrig}%20to%20${destObj.code}&curr=MXN`;
-        bodyHtml = `
-          <div class="empty">
-            No hay tarifas en caché de <strong>${modeLabel.toLowerCase()}</strong> para <strong>${esc(routeTitle)}</strong> en este momento.<br/><br/>
-            Prueba cambiar a <strong>Solo ida / Redondo</strong>, elegir <strong>Desde AICM</strong>, o abrir el calendario en vivo:<br/><br/>
-            <a class="btn btn-blue" href="${gfAll}" target="_blank" rel="noopener">Abrir calendario completo en Google Flights ↗</a>
-          </div>`;
+      const entries = Object.values(dayMap);
+      const destMeta = S.fDest === 'ALL_EU'
+        ? { city: 'Toda Europa', sub: 'Cada día muestra la ciudad europea más barata para llegar desde México (sin visa de EE.UU.)' }
+        : S.fDest === 'ALL_SA'
+          ? { city: 'Toda Sudamérica', sub: 'Cada día muestra la ciudad sudamericana más barata para llegar desde México (sin visa de EE.UU.)' }
+          : (() => {
+              const obj = S.cal.destinations.find((d) => d.code === S.fDest) || { city: S.fDest, region: '' };
+              return { city: `${obj.city} (${S.fDest})`, sub: `${obj.region} · Comparando ${S.fOrig === 'ALL' ? 'los 5 aeropuertos de México (AICM, AIFA, Toluca, Querétaro, Mérida)' : ORIG_SHORT[S.fOrig]}` };
+            })();
+
+      const origTitle = S.fOrig === 'ALL' ? 'México (5 aeropuertos)' : ORIG_SHORT[S.fOrig];
+      const heading = S.fMode === 'vuelta' ? `${destMeta.city} → ${origTitle}` : `${origTitle} → ${destMeta.city}`;
+
+      let contentHtml = '';
+      if (!entries.length) {
+        contentHtml = `<div class="empty">Sin fechas en caché para <strong>${S.fMode}</strong> en esta vista. Prueba cambiar entre <strong>Solo Ida</strong>, <strong>Solo Vuelta</strong> o <strong>Redondo</strong>.</div>`;
       } else {
-        const prices = rows.map((r) => S.fMode === 'redondo' ? r[2] : r[1]);
-        const minP = Math.min(...prices);
-        const maxP = Math.max(...prices);
-        const bestRow = rows.find((r) => (S.fMode === 'redondo' ? r[2] : r[1]) === minP);
-        const bestDep = bestRow[0];
-        const bestRet = S.fMode === 'redondo' ? bestRow[1] : '';
-        const bestOrig = S.fMode === 'vuelta' ? destObj.code : S.fOrig;
-        const bestDest = S.fMode === 'vuelta' ? S.fOrig : destObj.code;
-        const bestUrl = `https://www.google.com/travel/flights?q=Flights%20from%20${bestOrig}%20to%20${bestDest}%20on%20${bestDep}${bestRet ? '%20through%20' + bestRet : ''}&curr=MXN`;
+        const allPrices = entries.map((e) => e.price);
+        const globalMin = Math.min(...allPrices);
+        const best = entries.find((e) => e.price === globalMin);
+        const months = [...new Set(entries.map((e) => e.dep.slice(0, 7)))].sort();
+        if (!S.fMonth || !months.includes(S.fMonth)) {
+          S.fMonth = best ? best.dep.slice(0, 7) : months[0];
+        }
 
-        // Group day rows by YYYY-MM
-        const byMonth = {};
-        rows.forEach((r) => {
-          const ym = String(r[0]).slice(0, 7);
-          (byMonth[ym] = byMonth[ym] || []).push(r);
-        });
+        const bOrig = S.fMode === 'vuelta' ? best.dest : best.orig;
+        const bDest = S.fMode === 'vuelta' ? best.orig : best.dest;
+        const bestUrl = `https://www.google.com/travel/flights?q=Flights%20from%20${bOrig}%20to%20${bDest}%20on%20${best.dep}${best.ret ? '%20through%20' + best.ret : ''}&curr=MXN`;
 
-        const groupsHtml = Object.keys(byMonth).sort().map((ym) => {
-          const items = byMonth[ym];
-          return `
-            <div class="month-group">
-              <div class="month-title">${esc(monthHeader(ym + '-01'))} · ${items.length} día${items.length > 1 ? 's' : ''} con tarifa</div>
-              <div class="day-rows">
-                ${items.map((r) => {
-                  const dep = r[0];
-                  const ret = S.fMode === 'redondo' ? r[1] : '';
-                  const price = S.fMode === 'redondo' ? r[2] : r[1];
-                  const rawC = S.fMode === 'redondo' ? r[3] : r[2];
-                  const airline = AIRLINES[rawC] || rawC || 'Vuelo directo / escala sin EUA';
-                  const ratio = maxP > minP ? (price - minP) / (maxP - minP) : 0;
-                  const barPct = Math.max(16, Math.round((1 - ratio * 0.72) * 100));
-                  const isCheap = price <= minP * 1.12;
-                  const barColor = isCheap ? '#0E8A4E' : (ratio > 0.65 ? '#CBD5E1' : '#60A5FA');
-                  const url = `https://www.google.com/travel/flights?q=Flights%20from%20${bestOrig}%20to%20${bestDest}%20on%20${dep}${ret ? '%20through%20' + ret : ''}&curr=MXN`;
-                  return `
-                    <div class="day-row">
-                      <div>
-                        <div class="day-date">${esc(humanDay(dep))}</div>
-                        ${ret ? `<div class="day-ret">Regreso ${esc(humanDay(ret))}</div>` : ''}
-                      </div>
-                      <div class="day-airline">${esc(airline)}</div>
-                      <div class="bar-track"><div class="bar-fill" style="width:${barPct}%;background:${barColor}"></div></div>
-                      <div class="day-price ${isCheap ? 'cheap' : ''}">${mxn(price)}</div>
-                      <div class="num"><a class="btn" href="${url}" target="_blank" rel="noopener">Ver ↗</a></div>
-                    </div>`;
-                }).join('')}
-              </div>
-            </div>`;
-        }).join('');
+        // Build 7-column calendar cells for S.fMonth (Monday first: Lun..Dom)
+        const [yy, mm] = S.fMonth.split('-').map(Number);
+        const firstDay = new Date(Date.UTC(yy, mm - 1, 1));
+        const daysInMonth = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+        const startOffset = (firstDay.getUTCDay() + 6) % 7; // 0 = Monday
 
-        bodyHtml = `
+        const monthPrices = entries.filter((e) => e.dep.startsWith(S.fMonth)).map((e) => e.price);
+        const monthMin = monthPrices.length ? Math.min(...monthPrices) : globalMin;
+
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) cells.push('<div class="cal-cell empty-pad"></div>');
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${yy}-${String(mm).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const f = dayMap[iso];
+          if (!f) {
+            cells.push(`<div class="cal-cell"><div class="c-day"><span>${d}</span></div><div class="c-none">—</div></div>`);
+          } else {
+            const isCheap = f.price <= monthMin * 1.12;
+            const fOrig = S.fMode === 'vuelta' ? f.dest : f.orig;
+            const fDest = S.fMode === 'vuelta' ? f.orig : f.dest;
+            const url = `https://www.google.com/travel/flights?q=Flights%20from%20${fOrig}%20to%20${fDest}%20on%20${f.dep}${f.ret ? '%20through%20' + f.ret : ''}&curr=MXN`;
+            const isRegionMode = S.fDest === 'ALL_EU' || S.fDest === 'ALL_SA';
+            const badgeTxt = isRegionMode ? `${f.orig}→${f.dest}` : f.orig;
+            const subTxt = isRegionMode ? f.city : (AIRLINES[f.carrier] || f.carrier || 'Sin EUA');
+            cells.push(`
+              <a class="cal-cell has-fare ${isCheap ? 'cheapest' : ''}" href="${url}" target="_blank" rel="noopener" title="${esc(f.orig + ' → ' + f.city + ' (' + f.dest + ') ' + mxn(f.price))}">
+                <div class="c-day"><span>${d}</span><span class="c-orig">${esc(badgeTxt)}</span></div>
+                <div class="c-price">${mxn(f.price)}</div>
+                <div class="c-sub">${esc(subTxt)}</div>
+              </a>`);
+          }
+        }
+
+        contentHtml = `
           <div class="best-banner">
             <div class="best-text">
-              El día más barato (${modeLabel.toLowerCase()}) es el <strong>${esc(humanDay(bestDep))}</strong>${bestRet ? ` (regreso ${esc(humanDay(bestRet))})` : ''} por <strong>${mxn(minP)} MXN</strong>.
+              Más barato del año: <strong>${esc(fmtShortDay(best.dep))}</strong> saliendo de <strong>${esc(ORIG_SHORT[best.orig] || best.orig)}</strong> hacia <strong>${esc(best.city)}</strong> por <strong>${mxn(best.price)} MXN</strong>.
             </div>
             <a class="btn btn-blue" href="${bestUrl}" target="_blank" rel="noopener">Ver este vuelo ↗</a>
           </div>
-          ${groupsHtml}`;
+
+          <div class="month-bar">
+            <div style="font-size:17px;font-weight:700;text-transform:capitalize;">${esc(fmtMonthFull(S.fMonth))}</div>
+            <div class="month-nav" id="monthNav">
+              ${months.map((m) => `<button class="m-pill ${m === S.fMonth ? 'active' : ''}" data-m="${m}" type="button">${esc(fmtMonth(m))}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="cal-weekdays">
+            <div class="cal-wd">Lun</div><div class="cal-wd">Mar</div><div class="cal-wd">Mié</div>
+            <div class="cal-wd">Jue</div><div class="cal-wd">Vie</div><div class="cal-wd">Sáb</div><div class="cal-wd">Dom</div>
+          </div>
+          <div class="cal-grid">${cells.join('')}</div>`;
       }
 
       stage.innerHTML = `
         <div class="cal-header">
           <div>
-            <h2 class="cal-title">${esc(routeTitle)}</h2>
-            <p class="cal-sub">${esc(destObj.region)} · Vuelos filtrados sin aerolíneas de EE.UU. ni Canadá</p>
+            <h2 class="cal-title">${esc(heading)}</h2>
+            <p class="cal-sub">${esc(destMeta.sub)}</p>
           </div>
           <div class="seg" id="modePills">
-            <button class="seg-btn ${S.fMode === 'ida' ? 'on' : ''}" data-mode="ida" type="button">Solo Ida (${bucket.ida.length})</button>
-            <button class="seg-btn ${S.fMode === 'vuelta' ? 'on' : ''}" data-mode="vuelta" type="button">Solo Vuelta (${bucket.vuelta.length})</button>
-            <button class="seg-btn ${S.fMode === 'redondo' ? 'on' : ''}" data-mode="redondo" type="button">Redondo (${bucket.redondo.length})</button>
+            <button class="seg-btn ${S.fMode === 'ida' ? 'on' : ''}" data-mode="ida" type="button">Solo Ida (${idaCnt})</button>
+            <button class="seg-btn ${S.fMode === 'vuelta' ? 'on' : ''}" data-mode="vuelta" type="button">Solo Vuelta (${vueCnt})</button>
+            <button class="seg-btn ${S.fMode === 'redondo' ? 'on' : ''}" data-mode="redondo" type="button">Redondo (${redCnt})</button>
           </div>
         </div>
-        ${bodyHtml}`;
+        ${contentHtml}`;
 
       stage.querySelectorAll('#modePills .seg-btn').forEach((b) => {
-        b.addEventListener('click', () => {
-          S.fMode = b.dataset.mode;
-          renderCalendarStage();
-        });
+        b.addEventListener('click', () => { S.fMode = b.dataset.mode; S.fMonth = null; renderCalendarGrid(); });
       });
-    }
-
-    function renderCatalog() {
-      const list = (S.data && S.data.catalog && S.data.catalog[S.vert]) || [];
-      document.getElementById('catalogBody').innerHTML = list.map((r) => `
-        <tr>
-          <td style="font-weight:600;color:var(--ink-2)">${esc(r.store.replace(/_/g, ' '))}</td>
-          <td><div class="a-title">${esc(r.title)}</div></td>
-          <td class="num"><span class="p-now">${mxn(r.current_price)}</span></td>
-          <td class="num"><span class="p-old" style="display:inline">${r.list_price ? mxn(r.list_price) : '—'}</span></td>
-          <td class="num"><a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener">Ver ↗</a></td>
-        </tr>`).join('') || '<tr><td colspan="5" class="empty">Sin productos en esta colección.</td></tr>';
+      stage.querySelectorAll('#monthNav .m-pill').forEach((b) => {
+        b.addEventListener('click', () => { S.fMonth = b.dataset.m; renderCalendarGrid(); });
+      });
     }
 
     function renderHealth() {
@@ -1056,7 +991,7 @@
       document.getElementById('b-health').textContent = list.length;
       document.getElementById('healthBody').innerHTML = list.map((h) => `
         <tr>
-          <td style="font-weight:600">${esc(h.store.replace(/_/g, ' '))}</td>
+          <td style="font-weight:600">${esc(h.store.replace(/_/g,' '))}</td>
           <td style="color:var(--ink-2)">${esc(h.platform)}</td>
           <td><span class="chip ${h.ok ? 'green' : 'red'}">${h.ok ? 'Activa' : 'Error'}</span></td>
           <td class="num">${h.items}</td>
@@ -1077,25 +1012,31 @@
       }
 
       const errN = d.deals.filter((x) => x.tier === 'error_humano').length;
+      const promosN = (d.promos || []).length;
       document.getElementById('k-errors').textContent = errN;
-      document.getElementById('k-deals').textContent = d.deals.length;
+      document.getElementById('k-promos').textContent = promosN;
       document.getElementById('k-stores').textContent = `${d.stores_ok}/${d.stores_total}`;
       document.getElementById('k-skus').textContent = Number(d.counts.products || 0).toLocaleString('es-MX');
       document.getElementById('b-radar').textContent = d.deals.length;
+      document.getElementById('b-promos').textContent = promosN;
       document.getElementById('stampUtc').textContent = 'Actualizado ' + d.generated_at_utc.slice(11, 16) + ' UTC';
 
-      const cats = [...new Set(d.deals.map((x) => x.category))].sort();
-      const sel = document.getElementById('catFilter');
-      cats.forEach((c) => {
-        const o = document.createElement('option');
-        o.value = c;
-        o.textContent = c.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
-        sel.appendChild(o);
-      });
+      const fillSelect = (id, items) => {
+        const cats = [...new Set(items.map((x) => x.category))].sort();
+        const sel = document.getElementById(id);
+        cats.forEach((c) => {
+          const o = document.createElement('option');
+          o.value = c;
+          o.textContent = c.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
+          sel.appendChild(o);
+        });
+      };
+      fillSelect('catFilter', d.deals);
+      fillSelect('pCatFilter', d.promos || []);
 
       renderDeals();
+      renderPromos();
       renderFlightExplorer();
-      renderCatalog();
       renderHealth();
     }
 

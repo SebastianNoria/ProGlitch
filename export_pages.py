@@ -230,6 +230,48 @@ def export_pages_json(
     for d in deals:
         d["cart_url"] = _build_cart_url(platform_map.get(d["store"], ""), d.get("url", ""), str(d.get("sku", "")))
 
+    # Full Promotions catalog (>=25% off, in stock, across all 122 stores: fashion, perfumes, watches, phones, appliances)
+    promo_rows = conn.execute(
+        """
+        SELECT store, sku, category, title, current_price, list_price,
+               ROUND((list_price - current_price)/list_price*100.0, 1) AS disc,
+               url, image_url, last_seen_at
+        FROM products
+        WHERE in_stock = 1
+          AND list_price IS NOT NULL
+          AND list_price > current_price
+          AND ((list_price - current_price)/list_price*100.0) >= 25.0
+          AND current_price >= 250
+        ORDER BY (list_price - current_price) DESC, disc DESC
+        LIMIT 600
+        """
+    ).fetchall()
+    promos: list[dict[str, Any]] = []
+    seen_p: set[tuple[str, str]] = set()
+    for r in promo_rows:
+        if det.is_excluded_accessory(r["title"]):
+            continue
+        k = (r["store"], r["title"][:38])
+        if k in seen_p:
+            continue
+        seen_p.add(k)
+        promos.append(
+            {
+                "store": r["store"],
+                "sku": r["sku"],
+                "category": r["category"],
+                "title": r["title"],
+                "detected_price": float(r["current_price"]),
+                "reference_price": float(r["list_price"]),
+                "discount_pct": float(r["disc"]),
+                "url": r["url"],
+                "image_url": r["image_url"],
+                "cart_url": _build_cart_url(platform_map.get(r["store"], ""), r["url"], str(r["sku"])),
+            }
+        )
+        if len(promos) >= 240:
+            break
+
     repo.close()
 
     payload = {
@@ -240,6 +282,7 @@ def export_pages_json(
         "stores_ok": sum(1 for h in health if h["ok"]),
         "categories": cat_counts,
         "deals": deals,
+        "promos": promos,
         "catalog": catalog,
         "health": health,
         "flights": flights,
@@ -255,7 +298,8 @@ if __name__ == "__main__":
     print(
         f"[ProGlitch] Exported docs/data.json: "
         f"{res['stores_ok']}/{res['stores_total']} stores, "
-        f"{res['counts']['products']} SKUs, {len(res['deals'])} deals >=50%"
+        f"{res['counts']['products']} SKUs, {len(res['deals'])} glitches/deals >=50%, "
+        f"{len(res['promos'])} promos >=25%"
     )
     from scrapers.travelpayouts_flights import TravelpayoutsFlightsMonitor
     tp = TravelpayoutsFlightsMonitor()
