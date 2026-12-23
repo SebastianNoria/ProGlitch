@@ -17,16 +17,32 @@ DEFAULT_FLIGHT_FEEDS = [
     ("secret_flying", "https://www.secretflying.com/feed/"),
 ]
 
-# Estrictamente SALIENDO de AICM (MEX), AIFA (NLU) o Toluca (TLC) hacia cualquier parte del mundo
+# Salidas desde AICM (MEX), AIFA (NLU), Toluca (TLC), Querétaro (QRO) y Mérida (MID)
 MX_AIRPORT_PATTERNS = {
     "MEX (AICM)": re.compile(r"\bMEX\b|(?i:\b(?:AICM|CDMX|Mexico City|Ciudad de M[eé]xico)\b)"),
     "NLU (AIFA)": re.compile(r"\bNLU\b|(?i:\b(?:AIFA|Felipe [AÁ]ngeles|Santa Luc[ií]a)\b)"),
     "TLC (Toluca)": re.compile(r"\bTLC\b|(?i:\bToluca\b)"),
+    "QRO (Querétaro)": re.compile(r"\bQRO\b|(?i:\bQuer[eé]taro\b)"),
+    "MID (Mérida)": re.compile(r"\bMID\b|(?i:\bM[eé]rida\b)"),
 }
 
-DEPARTURE_FROM_VALLEY_RE = re.compile(
-    r"(?i:(?:from|desde|ex[- ]|departing)\s+(?:Mexico City|Ciudad de M[eé]xico|CDMX|MEX|NLU|AIFA|TLC|Toluca))|"
-    r"(?:MEX|NLU|TLC)\s*(?:to|a|-|–|—|→)\s*[A-Z]",
+DEPARTURE_FROM_MX_RE = re.compile(
+    r"(?i:(?:from|desde|ex[- ]|departing)\s+(?:Mexico City|Ciudad de M[eé]xico|CDMX|MEX|NLU|AIFA|TLC|Toluca|QRO|Quer[eé]taro|M[eé]rida|Mexico))|"
+    r"(?:MEX|NLU|TLC|QRO|MID)\s*(?:to|a|-|–|—|→)\s*[A-Z]",
+)
+
+EUROPE_DEST_RE = re.compile(
+    r"(?i:\b(?:Europe|Europa|Madrid|Barcelona|Paris|Par[ií]s|London|Londres|Rome|Roma|Milan|Mil[aá]n|"
+    r"Amsterdam|[ÁA]msterdam|Frankfurt|Munich|Lisbon|Lisboa|Istanbul|Estambul|Zurich|Vienna|Viena|"
+    r"Athens|Atenas|Dublin|Dubl[ií]n|Prague|Praga|Brussels|Bruselas|Stockholm|Estocolmo|Oslo|Warsaw)\b)|"
+    r"\b(?:MAD|BCN|CDG|LHR|FCO|MXP|AMS|FRA|MUC|LIS|IST|ZRH|VIE|ATH|DUB|PRG)\b"
+)
+
+SOUTH_AMERICA_DEST_RE = re.compile(
+    r"(?i:\b(?:South America|Sudam[eé]rica|Bogot[aá]|Medell[ií]n|Cartagena|Cali|Lima|Cusco|Cuzco|"
+    r"Buenos Aires|Mendoza|Bariloche|Santiago|Patagonia|S[aã]o Paulo|Rio de Janeiro|R[ií]o de Janeiro|"
+    r"Quito|Guayaquil|Gal[aá]pagos|Montevideo|Asunci[oó]n|La Paz|Santa Cruz|Brazil|Brasil|Colombia|Per[uú]|Argentina|Chile|Ecuador|Uruguay)\b)|"
+    r"\b(?:BOG|MDE|CTG|LIM|CUZ|EZE|AEP|SCL|GRU|GIG|UIO|GYE|MVD)\b"
 )
 
 ERROR_OR_PREMIUM_RE = re.compile(
@@ -36,9 +52,17 @@ ERROR_OR_PREMIUM_RE = re.compile(
 
 
 def detect_mx_airports(text: str) -> list[str]:
-    if not DEPARTURE_FROM_VALLEY_RE.search(text):
+    if not DEPARTURE_FROM_MX_RE.search(text):
         return []
-    return [code for code, pat in MX_AIRPORT_PATTERNS.items() if pat.search(text)]
+    origins = [code for code, pat in MX_AIRPORT_PATTERNS.items() if pat.search(text)]
+    if not origins:
+        return []
+    regions: list[str] = []
+    if EUROPE_DEST_RE.search(text):
+        regions.append("→ Europa")
+    if SOUTH_AMERICA_DEST_RE.search(text):
+        regions.append("→ Sudamérica")
+    return origins + regions
 
 
 def run_flights_monitor(

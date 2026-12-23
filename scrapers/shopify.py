@@ -43,11 +43,33 @@ def _discover_high_value_collections(
     return found
 
 
+FX_TO_MXN: dict[str, float] = {
+    "MXN": 1.0,
+    "USD": 19.6,
+    "EUR": 21.2,
+    "CAD": 14.0,
+}
+
+
+def _detect_shopify_currency(client: PoliteHttpClient, base_url: str) -> tuple[str, float]:
+    """
+    Checks /cart.js to get the store's true base currency.
+    Prevents USD-based Shopify Markets stores (like sierrashop.com.mx) from being misread as MXN.
+    """
+    status, data, _, err = client.get_json(f"{base_url}/cart.js")
+    if not err and status == 200 and isinstance(data, dict):
+        cur = str(data.get("currency") or "MXN").upper().strip()
+        if cur in FX_TO_MXN:
+            return cur, FX_TO_MXN[cur]
+    return "MXN", 1.0
+
+
 def _parse_shopify_products(
     store_id: str,
     base_url: str,
     category: str,
     products: list[dict[str, Any]],
+    fx_to_mxn: float = 1.0,
 ) -> list[dict[str, Any]]:
     normalized: list[dict[str, Any]] = []
     for prod in products:
@@ -59,14 +81,19 @@ def _parse_shopify_products(
         variants = prod.get("variants") or []
         for var in variants:
             try:
-                price = float(var.get("price") or 0)
+                raw_price = float(var.get("price") or 0)
             except (TypeError, ValueError):
                 continue
-            if price <= 0:
+            if raw_price <= 0:
                 continue
+            price = round(raw_price * fx_to_mxn, 2)
             raw_list = var.get("compare_at_price")
             try:
-                list_price = float(raw_list) if raw_list not in (None, "", "0", "0.00") else None
+                list_price = (
+                    round(float(raw_list) * fx_to_mxn, 2)
+                    if raw_list not in (None, "", "0", "0.00")
+                    else None
+                )
             except (TypeError, ValueError):
                 list_price = None
             if list_price is not None and list_price <= price:
@@ -96,7 +123,7 @@ def _parse_shopify_products(
                     in_stock=in_stock,
                     url=var_url,
                     image_url=img_url,
-                    raw_payload={"product_id": prod.get("id"), "handle": handle, "variant": var},
+                    raw_payload={"product_id": prod.get("id"), "handle": handle, "variant": var, "fx_to_mxn": fx_to_mxn},
                 )
             )
     return normalized
@@ -110,14 +137,15 @@ def scrape_shopify_store(
 ) -> list[ScrapeAttempt]:
     """
     Max-efficiency Shopify extractor:
+      - Auto-detects base currency via /cart.js and normalizes USD/EUR stores to MXN.
       - Uses limit=250 (Shopify's max per request: 6x more SKUs with zero extra requests).
-      - Auto-discovers high-value collections via /collections.json when configured with 'all',
-        so every high-value vertical (watches, jewelry, Apple, appliances, phones) is covered.
+      - Auto-discovers high-value collections via /collections.json when configured with 'all'.
     """
     store_id = store_cfg["id"]
     base_url = store_cfg["base_url"].rstrip("/")
     collections = list(store_cfg.get("collections") or [{"name": "general", "handle": "all"}])
     effective_limit = 20 if probe_only else min(max(page_size, 250), 250)
+    _, fx_to_mxn = _detect_shopify_currency(client, base_url)
     attempts: list[ScrapeAttempt] = []
 
     if not probe_only and len(collections) == 1 and collections[0].get("handle") == "all":
@@ -172,7 +200,7 @@ def scrape_shopify_store(
                 raw_products = data.get("products") or []
                 if not raw_products:
                     break
-                items = _parse_shopify_products(store_id, base_url, cat_name, raw_products)
+                items = _parse_shopify_products(store_id, base_url, cat_name, raw_products, fx_to_mxn=fx_to_mxn)
                 attempts.append(
                     ScrapeAttempt(
                         store=store_id,

@@ -1,304 +1,1075 @@
-<!doctype html>
-<html lang="es">
+<!DOCTYPE html>
+<html lang="es-MX">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ProGlitch — Radar de Glitches MX</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PROGLITCH — Monitor de Errores de Precio y Tarifas en México</title>
+  <meta name="description" content="Monitor en vivo de errores humanos de precio, arbitraje entre 79 tiendas de México y tarifas aéreas desde MEX, NLU, TLC, QRO y MID hacia Europa y Sudamérica." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #090d16;
-      --panel: #111827;
-      --panel-2: #1a2234;
-      --border: #253147;
-      --text: #eef2ff;
-      --muted: #94a3b8;
-      --green: #10b981;
-      --amber: #f59e0b;
-      --red: #f43f5e;
-      --blue: #38bdf8;
+      --paper: #F5F2EB;
+      --paper-2: #ECE7DC;
+      --surface: #FAF8F3;
+      --ink: #121210;
+      --ink-2: #4A4842;
+      --ink-3: #7A766C;
+      --rule: #D4CEC1;
+      --rule-strong: #121210;
+      --red: #C8281D;
+      --red-tint: #FCECE9;
+      --amber: #A64D08;
+      --amber-tint: #FBF1E3;
+      --green: #146C43;
+      --green-tint: #E7F4ED;
+      --btn-bg: #121210;
+      --btn-fg: #FAF8F3;
+      --shadow: 0 1px 0 rgba(18, 18, 16, 0.06);
     }
-    * { box-sizing: border-box; }
+
+    html[data-theme="ink"] {
+      --paper: #111110;
+      --paper-2: #1A1A18;
+      --surface: #161614;
+      --ink: #F2EFE7;
+      --ink-2: #B8B3A7;
+      --ink-3: #7E7A70;
+      --rule: #2B2A26;
+      --rule-strong: #F2EFE7;
+      --red: #F05245;
+      --red-tint: rgba(240, 82, 69, 0.12);
+      --amber: #E5943C;
+      --amber-tint: rgba(229, 148, 60, 0.12);
+      --green: #38B778;
+      --green-tint: rgba(56, 183, 120, 0.12);
+      --btn-bg: #F2EFE7;
+      --btn-fg: #111110;
+      --shadow: none;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      margin: 0;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
       line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
-    header {
-      position: sticky; top: 0; z-index: 20;
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      padding: 16px 24px;
-      background: rgba(17, 24, 39, 0.92);
-      border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(10px);
+
+    a { color: inherit; text-decoration: none; }
+
+    /* Top market wire strip */
+    .wire {
+      border-bottom: 1px solid var(--rule);
+      background: var(--paper-2);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-2);
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .dot { width: 11px; height: 11px; border-radius: 999px; background: var(--green); box-shadow: 0 0 12px var(--green); }
-    .brand h1 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
-    .brand small { display: block; font-size: 11px; color: var(--muted); }
-    nav { display: flex; gap: 6px; flex-wrap: wrap; }
-    nav button {
-      background: transparent; color: var(--muted); border: 1px solid transparent;
-      padding: 7px 13px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 12px;
+    .wire-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 8px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
     }
-    nav button.active { background: var(--panel-2); color: var(--text); border-color: var(--border); }
-    main { max-width: 1320px; margin: 0 auto; padding: 22px; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 22px; }
-    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-    .kpi .val { font-size: 26px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-    .card-head {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      padding: 15px 18px; border-bottom: 1px solid var(--border);
+    .wire-items {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      align-items: center;
     }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    input, select {
-      background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      padding: 7px 11px; border-radius: 8px; font-size: 12px;
+    .wire-items span strong { color: var(--ink); font-weight: 600; }
+    .theme-btn {
+      background: transparent;
+      border: 1px solid var(--rule);
+      color: var(--ink);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      cursor: pointer;
     }
-    .tbl-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    th { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-    tr.row-human { background: rgba(244, 63, 94, 0.08); }
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid transparent; }
-    .b-human { background: rgba(244, 63, 94, .16); color: var(--red); border-color: rgba(244, 63, 94, .45); }
-    .b-fuerte { background: rgba(245, 158, 11, .15); color: var(--amber); border-color: rgba(245, 158, 11, .35); }
-    .b-oferta { background: rgba(56, 189, 248, .15); color: var(--blue); border-color: rgba(56, 189, 248, .35); }
-    .b-ok { background: rgba(16, 185, 129, .15); color: var(--green); }
-    .price-now { font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; }
-    .price-ref { color: var(--muted); text-decoration: line-through; font-size: 12px; font-variant-numeric: tabular-nums; }
-    .btn {
-      display: inline-block; padding: 6px 11px; border-radius: 7px; text-decoration: none;
-      font-weight: 600; font-size: 12px; background: var(--panel-2); color: var(--blue); border: 1px solid var(--border);
+    .theme-btn:hover { border-color: var(--ink); }
+
+    /* Editorial masthead */
+    .wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 24px 64px;
     }
-    .btn:hover { border-color: var(--blue); }
-    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pill {
-      background: var(--bg); color: var(--muted); border: 1px solid var(--border);
-      padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
+
+    header.masthead {
+      padding: 28px 0 22px;
+      border-bottom: 2px solid var(--rule-strong);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: end;
     }
-    .pill.active { color: var(--text); border-color: var(--blue); background: var(--panel-2); }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-    .hidden { display: none; }
-    .empty { padding: 36px; text-align: center; color: var(--muted); font-size: 13px; }
-    .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--muted); padding: 10px 18px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.015); }
+
+    .brand-block h1 {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: clamp(46px, 6vw, 76px);
+      font-weight: 400;
+      line-height: 0.92;
+      letter-spacing: -0.02em;
+    }
+    .brand-block h1 em {
+      font-style: italic;
+      color: var(--red);
+    }
+    .brand-sub {
+      margin-top: 10px;
+      max-width: 620px;
+      color: var(--ink-2);
+      font-size: 14px;
+    }
+
+    .kpis {
+      display: flex;
+      gap: 28px;
+      flex-wrap: wrap;
+      align-items: baseline;
+    }
+    .kpi {
+      border-left: 1px solid var(--rule);
+      padding-left: 16px;
+    }
+    .kpi-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+    .kpi-num.red { color: var(--red); }
+    .kpi-num.green { color: var(--green); }
+    .kpi-lbl {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+      margin-top: 3px;
+    }
+
+    /* Navigation tabs (editorial section bar) */
+    nav.sections {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--rule);
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--ink-2);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 14px 16px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab:hover { color: var(--ink); }
+    .tab.active {
+      color: var(--ink);
+      border-bottom-color: var(--red);
+    }
+    .tab .count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-left: 6px;
+    }
+
+    .view-switch {
+      display: flex;
+      gap: 6px;
+      padding: 8px 0;
+    }
+    .view-btn {
+      background: transparent;
+      border: 1px solid var(--rule);
+      color: var(--ink-2);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .view-btn.active {
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      border-color: var(--btn-bg);
+    }
+
+    /* Filter strip */
+    .controls {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .seg-group {
+      display: flex;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+    }
+    .seg-btn {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--rule);
+      color: var(--ink-2);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 13px;
+      cursor: pointer;
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.active { background: var(--btn-bg); color: var(--btn-fg); }
+    .seg-btn.active-red { background: var(--red); color: #fff; }
+    .seg-btn.active-amber { background: var(--amber); color: #fff; }
+    .seg-btn.active-green { background: var(--green); color: #fff; }
+
+    .ctrl-input, .ctrl-select {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      color: var(--ink);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      padding: 8px 12px;
+      outline: none;
+    }
+    .ctrl-input { min-width: 240px; flex: 1; max-width: 360px; }
+    .ctrl-input:focus, .ctrl-select:focus { border-color: var(--ink); }
+
+    .results-meta {
+      margin-left: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--ink-3);
+      text-transform: uppercase;
+    }
+
+    /* Cards grid (editorial magazine / StockX feel) */
+    .deal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1px;
+      background: var(--rule);
+      border: 1px solid var(--rule);
+      margin-top: 20px;
+    }
+    .deal-card {
+      background: var(--surface);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      transition: background-color 0.15s ease;
+    }
+    .deal-card:hover { background: var(--paper); }
+    .deal-card.tier-error { box-shadow: inset 3px 0 0 var(--red); }
+    .deal-card.tier-remate { box-shadow: inset 3px 0 0 var(--amber); }
+    .deal-card.tier-oferta { box-shadow: inset 3px 0 0 var(--green); }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .store-tag { color: var(--ink-2); font-weight: 600; }
+    .sig-tag {
+      padding: 2px 7px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .sig-tag.error { background: var(--red-tint); color: var(--red); }
+    .sig-tag.remate { background: var(--amber-tint); color: var(--amber); }
+    .sig-tag.oferta { background: var(--green-tint); color: var(--green); }
+
+    .card-media {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .thumb {
+      width: 76px;
+      height: 76px;
+      object-fit: contain;
+      background: #fff;
+      border: 1px solid var(--rule);
+      padding: 4px;
+    }
+    .thumb-empty {
+      width: 76px;
+      height: 76px;
+      background: var(--paper-2);
+      border: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--ink-3);
+      text-transform: uppercase;
+    }
+    .deal-title {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.32;
+      color: var(--ink);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .deal-reason {
+      margin-top: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .price-row {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px dashed var(--rule);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .price-now {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .price-was {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--ink-3);
+      text-decoration: line-through;
+      margin-top: 4px;
+    }
+    .save-amt {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--green);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .buy-btn {
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 9px 13px;
+      white-space: nowrap;
+      transition: opacity 0.15s ease;
+    }
+    .buy-btn:hover { opacity: 0.82; }
+
+    /* Trading-style table view */
+    .table-wrap {
+      margin-top: 20px;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+      background: var(--paper-2);
+      border-bottom: 1px solid var(--rule);
+      white-space: nowrap;
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--paper); }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .num { text-align: right; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+
+    /* Flights radar + direct launcher */
+    .flight-launcher {
+      margin-top: 22px;
+      border: 1px solid var(--rule-strong);
+      background: var(--surface);
+      padding: 24px;
+    }
+    .launcher-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .launcher-head h2 {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: 32px;
+      font-weight: 400;
+      line-height: 1;
+    }
+    .launcher-head p { color: var(--ink-2); font-size: 13px; max-width: 580px; margin-top: 6px; }
+
+    .route-builder {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+      margin-bottom: 6px;
+    }
+    .field select { width: 100%; }
+
+    .launcher-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ext-btn {
+      border: 1px solid var(--rule-strong);
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 14px;
+      cursor: pointer;
+    }
+    .ext-btn.secondary {
+      background: transparent;
+      color: var(--ink);
+    }
+    .ext-btn:hover { opacity: 0.82; }
+
+    .route-presets {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+    }
+    .preset-card {
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.15s ease;
+    }
+    .preset-card:hover { border-color: var(--ink); }
+    .preset-route { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 13px; }
+    .preset-sub { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+
+    /* Section visibility */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .empty-box {
+      margin-top: 20px;
+      border: 1px dashed var(--rule);
+      padding: 36px 24px;
+      text-align: center;
+      color: var(--ink-2);
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    @media (max-width: 780px) {
+      header.masthead { grid-template-columns: 1fr; }
+      .wrap { padding: 0 14px 48px; }
+      .wire-inner { padding: 8px 14px; }
+      .kpis { gap: 16px; }
+      .kpi { padding-left: 12px; }
+      .kpi-num { font-size: 20px; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span class="dot"></span>
-      <div>
-        <h1>ProGlitch</h1>
-        <small id="meta-line">Cargando datos en vivo...</small>
+  <div class="wire">
+    <div class="wire-inner">
+      <div class="wire-items">
+        <span>ESTADO: <strong id="w-status">CARGANDO</strong></span>
+        <span>TIENDAS: <strong id="w-stores">—</strong></span>
+        <span>SKUS EN RADAR: <strong id="w-skus">—</strong></span>
+        <span>TIER 1: <strong>CADA 5 MIN</strong></span>
+        <span>VUELOS: <strong>MEX · NLU · TLC · QRO · MID</strong></span>
       </div>
+      <button class="theme-btn" id="themeToggle" type="button">Modo Tinta</button>
     </div>
-    <nav>
-      <button class="active" data-tab="radar">Radar (&ge;50%)</button>
-      <button data-tab="catalog">Apple · Joyas · Electro · Motos</button>
-      <button data-tab="health">Salud de Tiendas</button>
-      <button data-tab="flights">Vuelos MEX/NLU/TLC</button>
+  </div>
+
+  <div class="wrap">
+    <header class="masthead">
+      <div class="brand-block">
+        <h1>Pro<em>Glitch</em></h1>
+        <p class="brand-sub">
+          Monitor independiente de errores humanos de precio, arbitraje real entre tiendas mexicanas y tarifas aéreas hacia Europa y Sudamérica. Cero datos simulados.
+        </p>
+      </div>
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-num red" id="k-errors">—</div>
+          <div class="kpi-lbl">Error Humano / Arbitraje</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-num" id="k-deals">—</div>
+          <div class="kpi-lbl">Oportunidades ≥50%</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-num green" id="k-stores">—</div>
+          <div class="kpi-lbl">Tiendas En Vivo</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-num" id="k-skus">—</div>
+          <div class="kpi-lbl">SKUs Auditados</div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="sections" aria-label="Secciones principales">
+      <div class="tabs">
+        <button class="tab active" data-tab="radar" type="button">Radar de Precios <span class="count" id="c-radar"></span></button>
+        <button class="tab" data-tab="flights" type="button">Vuelos Europa &amp; Sudamérica <span class="count" id="c-flights"></span></button>
+        <button class="tab" data-tab="catalog" type="button">Catálogo Alto Valor</button>
+        <button class="tab" data-tab="health" type="button">Auditoría Tiendas <span class="count" id="c-health"></span></button>
+      </div>
+      <div class="view-switch" id="viewSwitch">
+        <button class="view-btn active" data-view="cards" type="button">Tarjetas</button>
+        <button class="view-btn" data-view="table" type="button">Tabla Trading</button>
+      </div>
     </nav>
-  </header>
 
-  <main>
-    <section class="kpis">
-      <div class="kpi"><div class="label">SKUs Reales Monitoreados</div><div class="val" id="k-skus">—</div><div class="sub" id="k-stores">—</div></div>
-      <div class="kpi"><div class="label">Oportunidades &ge;50%</div><div class="val" style="color:var(--amber)" id="k-deals">—</div><div class="sub">Filtradas sin accesorios</div></div>
-      <div class="kpi"><div class="label">Posibles Errores Humanos</div><div class="val" style="color:var(--red)" id="k-human">—</div><div class="sub">Decimal · Dígito · USD→MXN</div></div>
-      <div class="kpi"><div class="label">Vuelos MEX / NLU / TLC</div><div class="val" id="k-flights">—</div><div class="sub">Solo salidas Valle de MX</div></div>
+    <!-- PANEL 1: RADAR DE PRECIOS -->
+    <section id="panel-radar" class="panel active">
+      <div class="controls">
+        <div class="seg-group" id="tierFilters">
+          <button class="seg-btn active" data-tier="all" type="button">Todas</button>
+          <button class="seg-btn" data-tier="error_humano" type="button">Error Humano / Arbitraje</button>
+          <button class="seg-btn" data-tier="remate_fuerte" type="button">Remate ≥65%</button>
+          <button class="seg-btn" data-tier="oferta_50" type="button">Oferta ≥50%</button>
+        </div>
+        <select class="ctrl-select" id="catFilter" aria-label="Filtrar categoría">
+          <option value="all">Todas las categorías</option>
+        </select>
+        <select class="ctrl-select" id="sortBy" aria-label="Ordenar por">
+          <option value="priority">Prioridad (Glitches primero)</option>
+          <option value="savings">Mayor ahorro en MXN</option>
+          <option value="discount">Mayor % de descuento</option>
+          <option value="price_asc">Precio más bajo</option>
+        </select>
+        <input class="ctrl-input" id="searchInput" type="search" placeholder="Buscar marca, modelo o tienda (ej. TCL, Sony, iPhone)..." />
+        <div class="results-meta" id="resultsMeta">—</div>
+      </div>
+
+      <div id="dealsContainer"></div>
     </section>
 
-    <section id="tab-radar" class="card">
-      <div class="card-head">
-        <div>
-          <strong>Radar en Vivo — Oportunidades &amp; Posibles Errores Humanos</strong>
+    <!-- PANEL 2: VUELOS -->
+    <section id="panel-flights" class="panel">
+      <div class="flight-launcher">
+        <div class="launcher-head">
+          <div>
+            <h2>Radar Aéreo: México → Europa &amp; Sudamérica</h2>
+            <p>
+              Salidas desde <strong>AICM (MEX)</strong>, <strong>AIFA (NLU)</strong>, <strong>Toluca (TLC)</strong>, <strong>Querétaro (QRO)</strong> y <strong>Mérida (MID)</strong>. Combina feeds RSS de <em>error fares</em> en vivo con lanzadores directos a calendarios flexibles de Google Flights y Skyscanner.
+            </p>
+          </div>
         </div>
-        <div class="controls">
-          <input id="q-search" type="search" placeholder="Buscar producto o tienda..." />
-          <select id="q-tier">
-            <option value="">Todos los niveles</option>
-            <option value="error_humano">🔴 Error Humano</option>
-            <option value="remate_fuerte">🟠 Remate &ge;65%</option>
-            <option value="oferta_50">🔵 Oferta 50%–64%</option>
-          </select>
-          <select id="q-cat"><option value="">Todas las categorías</option></select>
+
+        <div class="route-builder">
+          <div class="field">
+            <label for="fOrigin">Aeropuerto de salida</label>
+            <select class="ctrl-select" id="fOrigin">
+              <option value="MEX">MEX — Ciudad de México (AICM)</option>
+              <option value="NLU">NLU — Santa Lucía (AIFA)</option>
+              <option value="TLC">TLC — Toluca</option>
+              <option value="QRO">QRO — Querétaro</option>
+              <option value="MID">MID — Mérida</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fDest">Destino (Europa / Sudamérica)</label>
+            <select class="ctrl-select" id="fDest">
+              <optgroup label="Europa">
+                <option value="MAD">Madrid, España (MAD)</option>
+                <option value="BCN">Barcelona, España (BCN)</option>
+                <option value="CDG">París, Francia (CDG)</option>
+                <option value="LHR">Londres, Reino Unido (LHR)</option>
+                <option value="FCO">Roma, Italia (FCO)</option>
+                <option value="AMS">Ámsterdam, Países Bajos (AMS)</option>
+                <option value="LIS">Lisboa, Portugal (LIS)</option>
+                <option value="IST">Estambul, Turquía (IST)</option>
+              </optgroup>
+              <optgroup label="Sudamérica">
+                <option value="BOG">Bogotá, Colombia (BOG)</option>
+                <option value="MDE">Medellín, Colombia (MDE)</option>
+                <option value="LIM">Lima, Perú (LIM)</option>
+                <option value="EZE">Buenos Aires, Argentina (EZE)</option>
+                <option value="SCL">Santiago, Chile (SCL)</option>
+                <option value="GRU">São Paulo, Brasil (GRU)</option>
+                <option value="GIG">Río de Janeiro, Brasil (GIG)</option>
+                <option value="UIO">Quito, Ecuador (UIO)</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="launcher-actions">
+            <button class="ext-btn" id="openGFlights" type="button">Google Flights ↗</button>
+            <button class="ext-btn secondary" id="openSkyscanner" type="button">Skyscanner Mes Barato ↗</button>
+            <button class="ext-btn secondary" id="openKayak" type="button">Kayak Explore ↗</button>
+          </div>
+        </div>
+
+        <div class="route-presets" id="routePresets"></div>
+      </div>
+
+      <div id="flightsFeed"></div>
+    </section>
+
+    <!-- PANEL 3: CATÁLOGO ALTO VALOR -->
+    <section id="panel-catalog" class="panel">
+      <div class="controls">
+        <div class="seg-group" id="catTabs">
+          <button class="seg-btn active" data-vert="apple" type="button">Apple</button>
+          <button class="seg-btn" data-vert="electro" type="button">Línea Blanca</button>
+          <button class="seg-btn" data-vert="celulares" type="button">Celulares</button>
+          <button class="seg-btn" data-vert="relojes" type="button">Relojería</button>
+          <button class="seg-btn" data-vert="joyas" type="button">Joyería</button>
+          <button class="seg-btn" data-vert="motos" type="button">Motos</button>
         </div>
       </div>
-      <div class="legend">
-        <span><span class="badge b-human">Error Humano</span> Punto decimal recorrido, dígito inicial faltante, USD sin convertir o desplome histórico</span>
-        <span><span class="badge b-fuerte">Remate &ge;65%</span> Liquidación agresiva</span>
-        <span><span class="badge b-oferta">Oferta 50%–64%</span> Descuento fuerte</span>
-      </div>
-      <div class="tbl-wrap">
+      <div class="table-wrap">
         <table>
-          <thead><tr><th>Tienda / Cat</th><th>Producto</th><th>Clasificación</th><th>Actual</th><th>Referencia</th><th>Acción</th></tr></thead>
-          <tbody id="radar-body"></tbody>
+          <thead>
+            <tr>
+              <th>Tienda</th>
+              <th>Producto</th>
+              <th class="num">Precio MXN</th>
+              <th class="num">Referencia</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="catalogBody"></tbody>
         </table>
       </div>
     </section>
 
-    <section id="tab-catalog" class="card hidden">
-      <div class="card-head">
-        <strong>Catálogo High-Ticket Monitoreado en Vivo</strong>
-        <div class="pills" id="cat-pills">
-          <button class="pill active" data-c="apple">Apple</button>
-          <button class="pill" data-c="joyas">Joyería &amp; Oro</button>
-          <button class="pill" data-c="relojes">Relojería</button>
-          <button class="pill" data-c="electro">Electrodomésticos</button>
-          <button class="pill" data-c="celulares">Celulares</button>
-          <button class="pill" data-c="motos">Motocicletas</button>
-        </div>
-      </div>
-      <div class="tbl-wrap">
+    <!-- PANEL 4: AUDITORÍA DE TIENDAS -->
+    <section id="panel-health" class="panel">
+      <div class="table-wrap">
         <table>
-          <thead><tr><th>Tienda</th><th>Categoría</th><th>Producto</th><th>Precio</th><th>Enlace</th></tr></thead>
-          <tbody id="catalog-body"></tbody>
+          <thead>
+            <tr>
+              <th>Tienda</th>
+              <th>Motor</th>
+              <th>HTTP</th>
+              <th class="num">Items</th>
+              <th class="num">Latencia</th>
+              <th>Última verificación (UTC)</th>
+            </tr>
+          </thead>
+          <tbody id="healthBody"></tbody>
         </table>
       </div>
     </section>
 
-    <section id="tab-health" class="card hidden">
-      <div class="card-head">
-        <strong>Salud de Tiendas (store_health)</strong>
-        <span class="mono" id="h-summary"></span>
-      </div>
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th>Estado</th><th>Tienda</th><th>Plataforma</th><th>HTTP</th><th>Items</th><th>Latencia</th></tr></thead>
-          <tbody id="health-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="tab-flights" class="card hidden">
-      <div class="card-head">
-        <strong>Error Fares saliendo de AICM (MEX), AIFA (NLU) o Toluca (TLC)</strong>
-        <span class="mono">RSS en vivo cada 15 min</span>
-      </div>
-      <div id="flights-body"></div>
-    </section>
-  </main>
+    <footer>
+      <span>PROGLITCH · DATOS 100% REALES EXTRAÍDOS DE APIS PÚBLICAS EN MÉXICO</span>
+      <span id="lastUpdated">ACTUALIZADO: —</span>
+    </footer>
+  </div>
 
   <script>
-    let DATA = null;
-    const mxn = v => v == null ? '—' : new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(v);
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    const state = {
+      data: null,
+      tab: 'radar',
+      view: 'cards',
+      tier: 'all',
+      cat: 'all',
+      sort: 'priority',
+      query: '',
+      vert: 'apple'
+    };
 
-    async function boot() {
-      const resp = await fetch('./data.json?t=' + Date.now());
-      DATA = await resp.json();
+    const fmtMXN = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
-      document.getElementById('meta-line').textContent =
-        `${DATA.stores_ok}/${DATA.stores_total} tiendas en verde · Actualizado UTC: ${DATA.generated_at_utc}`;
-      document.getElementById('k-skus').textContent = (DATA.counts.products || 0).toLocaleString('es-MX');
-      document.getElementById('k-stores').textContent = `${DATA.stores_ok} / ${DATA.stores_total} tiendas activas`;
-      document.getElementById('k-deals').textContent = (DATA.deals || []).length;
-      document.getElementById('k-human').textContent = (DATA.deals || []).filter(d => d.tier === 'error_humano').length;
-      document.getElementById('k-flights').textContent = (DATA.flights || []).length;
+    // Theme toggle (Paper editorial default vs Ink night)
+    const themeBtn = document.getElementById('themeToggle');
+    const savedTheme = localStorage.getItem('pg-theme');
+    if (savedTheme === 'ink') {
+      document.documentElement.setAttribute('data-theme', 'ink');
+      themeBtn.textContent = 'Modo Papel';
+    }
+    themeBtn.addEventListener('click', () => {
+      const isInk = document.documentElement.getAttribute('data-theme') === 'ink';
+      document.documentElement.setAttribute('data-theme', isInk ? 'paper' : 'ink');
+      localStorage.setItem('pg-theme', isInk ? 'paper' : 'ink');
+      themeBtn.textContent = isInk ? 'Modo Tinta' : 'Modo Papel';
+    });
 
-      const catSelect = document.getElementById('q-cat');
-      const cats = [...new Set((DATA.deals || []).map(d => d.category))].sort();
-      cats.forEach(c => {
-        const opt = document.createElement('option');
-        opt.value = c; opt.textContent = c;
-        catSelect.appendChild(opt);
+    // Tabs
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.tab = btn.dataset.tab;
+        document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-' + state.tab));
+        document.getElementById('viewSwitch').style.display = state.tab === 'radar' ? 'flex' : 'none';
       });
+    });
 
-      renderRadar();
-      renderCatalog('apple');
-      renderHealth();
-      renderFlights();
+    // View switch (cards vs trading table)
+    document.querySelectorAll('.view-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.view = btn.dataset.view;
+        document.querySelectorAll('.view-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderDeals();
+      });
+    });
+
+    // Tier filters
+    document.querySelectorAll('#tierFilters .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.tier = btn.dataset.tier;
+        document.querySelectorAll('#tierFilters .seg-btn').forEach((b) => {
+          b.className = 'seg-btn';
+        });
+        if (state.tier === 'error_humano') btn.classList.add('active-red');
+        else if (state.tier === 'remate_fuerte') btn.classList.add('active-amber');
+        else if (state.tier === 'oferta_50') btn.classList.add('active-green');
+        else btn.classList.add('active');
+        renderDeals();
+      });
+    });
+
+    document.getElementById('catFilter').addEventListener('change', (e) => { state.cat = e.target.value; renderDeals(); });
+    document.getElementById('sortBy').addEventListener('change', (e) => { state.sort = e.target.value; renderDeals(); });
+    document.getElementById('searchInput').addEventListener('input', (e) => { state.query = e.target.value.trim().toLowerCase(); renderDeals(); });
+
+    // Catalog vertical switcher
+    document.querySelectorAll('#catTabs .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.vert = btn.dataset.vert;
+        document.querySelectorAll('#catTabs .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        renderCatalog();
+      });
+    });
+
+    // Flight launchers
+    function flightUrls(orig, dest) {
+      return {
+        gflights: `https://www.google.com/travel/flights?q=Flights%20from%20${orig}%20to%20${dest}%20cheapest&curr=MXN`,
+        skyscanner: `https://www.skyscanner.com.mx/transporte/vuelos/${orig.toLowerCase()}/${dest.toLowerCase()}/?adultsv2=1&cabinclass=economy&rtn=1&preferdirects=false&outboundaltsenabled=false&inboundaltsenabled=false&oym=cheapest`,
+        kayak: `https://www.kayak.com.mx/explore/${orig}-${dest}?currency=MXN`
+      };
     }
 
-    function renderRadar() {
-      const q = document.getElementById('q-search').value.toLowerCase();
-      const tier = document.getElementById('q-tier').value;
-      const cat = document.getElementById('q-cat').value;
-      const rows = (DATA.deals || []).filter(d =>
-        (!tier || d.tier === tier) &&
-        (!cat || d.category === cat) &&
-        (!q || d.title.toLowerCase().includes(q) || d.store.toLowerCase().includes(q) || d.category.toLowerCase().includes(q))
-      );
-      document.getElementById('radar-body').innerHTML = rows.map(d => {
-        const bCls = d.tier === 'error_humano' ? 'b-human' : (d.tier === 'remate_fuerte' ? 'b-fuerte' : 'b-oferta');
-        const rCls = d.tier === 'error_humano' ? 'row-human' : '';
-        return `<tr class="${rCls}">
-          <td><strong>${esc(d.store)}</strong><div class="mono" style="color:var(--muted)">${esc(d.category)}</div></td>
-          <td>${esc(d.title)}</td>
-          <td><span class="badge ${bCls}">${esc(d.signal)}</span></td>
-          <td class="price-now">${mxn(d.detected_price)}</td>
-          <td class="price-ref">${mxn(d.reference_price)}</td>
-          <td><a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Comprar</a></td>
-        </tr>`;
-      }).join('') || '<tr><td colspan="6" class="empty">Sin coincidencias con los filtros actuales.</td></tr>';
+    document.getElementById('openGFlights').addEventListener('click', () => {
+      const u = flightUrls(document.getElementById('fOrigin').value, document.getElementById('fDest').value);
+      window.open(u.gflights, '_blank', 'noopener');
+    });
+    document.getElementById('openSkyscanner').addEventListener('click', () => {
+      const u = flightUrls(document.getElementById('fOrigin').value, document.getElementById('fDest').value);
+      window.open(u.skyscanner, '_blank', 'noopener');
+    });
+    document.getElementById('openKayak').addEventListener('click', () => {
+      const u = flightUrls(document.getElementById('fOrigin').value, document.getElementById('fDest').value);
+      window.open(u.kayak, '_blank', 'noopener');
+    });
+
+    const PRESETS = [
+      { o: 'QRO', d: 'MAD', lbl: 'Querétaro → Madrid (Europa)' },
+      { o: 'MID', d: 'MAD', lbl: 'Mérida → Madrid (Europa)' },
+      { o: 'MEX', d: 'CDG', lbl: 'AICM → París (Europa)' },
+      { o: 'NLU', d: 'BOG', lbl: 'AIFA → Bogotá (Sudamérica)' },
+      { o: 'QRO', d: 'LIM', lbl: 'Querétaro → Lima (Sudamérica)' },
+      { o: 'MID', d: 'EZE', lbl: 'Mérida → Buenos Aires (Sudamérica)' },
+      { o: 'TLC', d: 'SCL', lbl: 'Toluca → Santiago (Sudamérica)' },
+      { o: 'MEX', d: 'GRU', lbl: 'AICM → São Paulo (Sudamérica)' }
+    ];
+    document.getElementById('routePresets').innerHTML = PRESETS.map((p) => {
+      const u = flightUrls(p.o, p.d).gflights;
+      return `
+        <a class="preset-card" href="${u}" target="_blank" rel="noopener">
+          <div>
+            <div class="preset-route">${p.o} → ${p.d}</div>
+            <div class="preset-sub">${p.lbl}</div>
+          </div>
+          <span class="mono">↗</span>
+        </a>`;
+    }).join('');
+
+    function tierMeta(tier) {
+      if (tier === 'error_humano') return { cls: 'tier-error', sig: 'error', rank: 0 };
+      if (tier === 'remate_fuerte') return { cls: 'tier-remate', sig: 'remate', rank: 1 };
+      return { cls: 'tier-oferta', sig: 'oferta', rank: 2 };
     }
 
-    function renderCatalog(key) {
-      const list = (DATA.catalog && DATA.catalog[key]) || [];
-      document.getElementById('catalog-body').innerHTML = list.map(p => `<tr>
-        <td><strong>${esc(p.store)}</strong></td>
-        <td class="mono" style="color:var(--muted)">${esc(p.category)}</td>
-        <td>${esc(p.title)}</td>
-        <td class="price-now">${mxn(p.current_price)}</td>
-        <td><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">Abrir</a></td>
-      </tr>`).join('') || '<tr><td colspan="5" class="empty">Sin productos en esta categoría.</td></tr>';
-    }
+    function renderDeals() {
+      if (!state.data) return;
+      let list = state.data.deals.slice();
+      if (state.tier !== 'all') list = list.filter((d) => d.tier === state.tier);
+      if (state.cat !== 'all') list = list.filter((d) => d.category === state.cat);
+      if (state.query) {
+        list = list.filter((d) =>
+          (d.title + ' ' + d.store + ' ' + d.category + ' ' + d.signal).toLowerCase().includes(state.query)
+        );
+      }
 
-    function renderHealth() {
-      document.getElementById('h-summary').textContent = `${DATA.stores_ok}/${DATA.stores_total} activas`;
-      document.getElementById('health-body').innerHTML = (DATA.health || []).map(h => `<tr>
-        <td><span class="badge ${h.ok ? 'b-ok' : 'b-human'}">${h.ok ? 'OK' : 'FAIL'}</span></td>
-        <td><strong>${esc(h.store)}</strong></td>
-        <td class="mono" style="color:var(--muted)">${esc(h.platform)}</td>
-        <td class="mono">${esc(h.http_status)}</td>
-        <td class="mono">${esc(h.items)}</td>
-        <td class="mono" style="color:var(--muted)">${esc(h.ms)} ms</td>
-      </tr>`).join('');
+      if (state.sort === 'priority') {
+        list.sort((a, b) => tierMeta(a.tier).rank - tierMeta(b.tier).rank || b.discount_pct - a.discount_pct);
+      } else if (state.sort === 'savings') {
+        list.sort((a, b) => (b.reference_price - b.detected_price) - (a.reference_price - a.detected_price));
+      } else if (state.sort === 'discount') {
+        list.sort((a, b) => b.discount_pct - a.discount_pct);
+      } else if (state.sort === 'price_asc') {
+        list.sort((a, b) => a.detected_price - b.detected_price);
+      }
+
+      document.getElementById('resultsMeta').textContent = `${list.length} RESULTADOS`;
+      const container = document.getElementById('dealsContainer');
+
+      if (!list.length) {
+        container.innerHTML = '<div class="empty-box">Sin coincidencias para este filtro. Prueba otra categoría o búsqueda.</div>';
+        return;
+      }
+
+      if (state.view === 'cards') {
+        container.innerHTML = `<div class="deal-grid">${list.map((d) => {
+          const m = tierMeta(d.tier);
+          const savings = Math.max(0, (d.reference_price || 0) - (d.detected_price || 0));
+          const reason = (d.reasons && d.reasons.length) ? d.reasons[0] : '';
+          const imgHtml = d.image_url
+            ? `<img class="thumb" src="${esc(d.image_url)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=thumb-empty>SIN FOTO</div>'" />`
+            : `<div class="thumb-empty">${esc(d.category.slice(0, 6))}</div>`;
+          return `
+            <article class="deal-card ${m.cls}">
+              <div class="card-top">
+                <span class="store-tag">${esc(d.store)} · ${esc(d.category)}</span>
+                <span class="sig-tag ${m.sig}">${esc(d.signal)}</span>
+              </div>
+              <div class="card-media">
+                ${imgHtml}
+                <div>
+                  <h3 class="deal-title">${esc(d.title)}</h3>
+                  ${reason ? `<div class="deal-reason">${esc(reason)}</div>` : ''}
+                </div>
+              </div>
+              <div class="price-row">
+                <div>
+                  <div class="price-now">${fmtMXN(d.detected_price)}</div>
+                  <div class="price-was">${fmtMXN(d.reference_price)}</div>
+                  ${savings > 0 ? `<div class="save-amt">Ahorras ${fmtMXN(savings)} MXN</div>` : ''}
+                </div>
+                <a class="buy-btn" href="${esc(d.url)}" target="_blank" rel="noopener">Ir a tienda ↗</a>
+              </div>
+            </article>`;
+        }).join('')}</div>`;
+      } else {
+        container.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tienda / Cat</th>
+                  <th>Producto</th>
+                  <th>Señal</th>
+                  <th class="num">Actual</th>
+                  <th class="num">Referencia</th>
+                  <th class="num">Ahorro</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map((d) => {
+                  const m = tierMeta(d.tier);
+                  const savings = Math.max(0, (d.reference_price || 0) - (d.detected_price || 0));
+                  return `
+                    <tr>
+                      <td><strong>${esc(d.store)}</strong><div class="mono" style="font-size:11px;color:var(--ink-3)">${esc(d.category)}</div></td>
+                      <td>${esc(d.title)}</td>
+                      <td><span class="sig-tag ${m.sig} mono" style="font-size:10px;text-transform:uppercase">${esc(d.signal)}</span></td>
+                      <td class="num"><strong>${fmtMXN(d.detected_price)}</strong></td>
+                      <td class="num" style="color:var(--ink-3);text-decoration:line-through">${fmtMXN(d.reference_price)}</td>
+                      <td class="num" style="color:var(--green)">-${fmtMXN(savings)}</td>
+                      <td><a class="buy-btn" href="${esc(d.url)}" target="_blank" rel="noopener">Ver ↗</a></td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      }
     }
 
     function renderFlights() {
-      const el = document.getElementById('flights-body');
-      const list = DATA.flights || [];
-      if (!list.length) {
-        el.innerHTML = '<div class="empty">Sin Error Fares activos saliendo de AICM (MEX), AIFA (NLU) o Toluca (TLC) en el último escaneo. Se actualiza automáticamente cada 15 minutos.</div>';
+      const box = document.getElementById('flightsFeed');
+      const flights = (state.data && state.data.flights) || [];
+      document.getElementById('c-flights').textContent = flights.length;
+      if (!flights.length) {
+        box.innerHTML = `
+          <div class="empty-box">
+            <strong>Sin error fares activos en RSS en este instante</strong> para salidas MEX · NLU · TLC · QRO · MID.<br/>
+            El monitor revisa feeds en vivo cada 15 minutos; mientras tanto usa el <strong>Lanzador de Calendarios Baratos</strong> arriba para revisar Europa y Sudamérica al instante.
+          </div>`;
         return;
       }
-      el.innerHTML = '<table><thead><tr><th>Fuente</th><th>Salida</th><th>Tarifa</th><th>Acción</th></tr></thead><tbody>' +
-        list.map(f => `<tr>
-          <td class="mono">${esc(f.source)}</td>
-          <td class="mono">${esc(f.origin_airports)}</td>
-          <td><strong>${esc(f.title)}</strong></td>
-          <td><a class="btn" href="${esc(f.url)}" target="_blank" rel="noopener">Ver vuelo</a></td>
-        </tr>`).join('') + '</tbody></table>';
+      box.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Ruta / Aeropuertos</th><th>Tarifa detectada</th><th>Fuente</th><th></th></tr>
+            </thead>
+            <tbody>
+              ${flights.map((f) => `
+                <tr>
+                  <td class="mono"><strong>${esc(f.origin_airports)}</strong></td>
+                  <td>${esc(f.title)}</td>
+                  <td class="mono" style="color:var(--ink-3)">${esc(f.source)}</td>
+                  <td><a class="buy-btn" href="${esc(f.url)}" target="_blank" rel="noopener">Abrir ↗</a></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
     }
 
-    document.querySelectorAll('nav button').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        ['radar','catalog','health','flights'].forEach(t => {
-          document.getElementById('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab);
+    function renderCatalog() {
+      const rows = (state.data && state.data.catalog && state.data.catalog[state.vert]) || [];
+      document.getElementById('catalogBody').innerHTML = rows.map((r) => `
+        <tr>
+          <td class="mono"><strong>${esc(r.store)}</strong></td>
+          <td>${esc(r.title)}</td>
+          <td class="num"><strong>${fmtMXN(r.current_price)}</strong></td>
+          <td class="num" style="color:var(--ink-3)">${r.list_price ? fmtMXN(r.list_price) : '—'}</td>
+          <td><a class="buy-btn" href="${esc(r.url)}" target="_blank" rel="noopener">Ver ↗</a></td>
+        </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--ink-3)">Sin registros en esta vertical.</td></tr>';
+    }
+
+    function renderHealth() {
+      const rows = (state.data && state.data.health) || [];
+      document.getElementById('c-health').textContent = rows.length;
+      document.getElementById('healthBody').innerHTML = rows.map((h) => `
+        <tr>
+          <td class="mono"><strong>${esc(h.store)}</strong></td>
+          <td class="mono" style="color:var(--ink-2)">${esc(h.platform)}</td>
+          <td class="mono" style="color:${h.ok ? 'var(--green)' : 'var(--red)'};font-weight:700">${h.ok ? 'OK ' : 'ERR '}${h.http_status || '—'}</td>
+          <td class="num">${h.items}</td>
+          <td class="num">${h.ms} ms</td>
+          <td class="mono" style="color:var(--ink-3);font-size:11px">${esc(h.checked_at)}</td>
+        </tr>`).join('');
+    }
+
+    async function boot() {
+      try {
+        const res = await fetch('./data.json?t=' + Date.now());
+        const d = await res.json();
+        state.data = d;
+
+        const errCount = d.deals.filter((x) => x.tier === 'error_humano').length;
+        document.getElementById('w-status').textContent = 'EN VIVO';
+        document.getElementById('w-stores').textContent = `${d.stores_ok}/${d.stores_total}`;
+        document.getElementById('w-skus').textContent = Number(d.counts.products || 0).toLocaleString('es-MX');
+        document.getElementById('k-errors').textContent = errCount;
+        document.getElementById('k-deals').textContent = d.deals.length;
+        document.getElementById('k-stores').textContent = `${d.stores_ok}/${d.stores_total}`;
+        document.getElementById('k-skus').textContent = Number(d.counts.products || 0).toLocaleString('es-MX');
+        document.getElementById('c-radar').textContent = d.deals.length;
+        document.getElementById('lastUpdated').textContent = `ACTUALIZADO UTC: ${d.generated_at_utc}`;
+
+        const cats = [...new Set(d.deals.map((x) => x.category))].sort();
+        const catSel = document.getElementById('catFilter');
+        cats.forEach((c) => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c.charAt(0).toUpperCase() + c.slice(1);
+          catSel.appendChild(opt);
         });
-      });
-    });
 
-    document.querySelectorAll('#cat-pills .pill').forEach(p => {
-      p.addEventListener('click', () => {
-        document.querySelectorAll('#cat-pills .pill').forEach(x => x.classList.remove('active'));
-        p.classList.add('active');
-        renderCatalog(p.dataset.c);
-      });
-    });
-
-    ['q-search','q-tier','q-cat'].forEach(id => {
-      document.getElementById(id).addEventListener('input', renderRadar);
-      document.getElementById(id).addEventListener('change', renderRadar);
-    });
+        renderDeals();
+        renderFlights();
+        renderCatalog();
+        renderHealth();
+      } catch (err) {
+        document.getElementById('dealsContainer').innerHTML = `<div class="empty-box">No se pudo cargar data.json: ${esc(err.message)}</div>`;
+      }
+    }
 
     boot();
   </script>
