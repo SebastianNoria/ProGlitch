@@ -699,9 +699,12 @@
           <table class="ledger">
             <thead>
               <tr>
-                <th>Origen / Región</th>
-                <th>Tarifa detectada en vivo</th>
-                <th>Fuente</th>
+                <th>Salida</th>
+                <th>Llegada</th>
+                <th>Aerolínea</th>
+                <th>Ida → Vuelta (365d)</th>
+                <th class="num">Costo p/ tramo</th>
+                <th class="num">Costo Redondo</th>
                 <th class="num">Acción</th>
               </tr>
             </thead>
@@ -895,31 +898,124 @@
       }).join('');
     }
 
+    const ORIGIN_NAMES = {
+      MEX: 'CDMX · AICM',
+      NLU: 'CDMX · AIFA',
+      TLC: 'Toluca',
+      QRO: 'Querétaro',
+      MID: 'Mérida'
+    };
+    const AIRLINE_NAMES = {
+      VB: 'Viva Aerobus',
+      Y4: 'Volaris',
+      DM: 'Arajet',
+      AM: 'Aeroméxico',
+      CM: 'Copa Airlines',
+      AV: 'Avianca',
+      LA: 'LATAM Airlines',
+      IB: 'Iberia',
+      UX: 'Air Europa',
+      AF: 'Air France',
+      KL: 'KLM',
+      LH: 'Lufthansa',
+      BA: 'British Airways',
+      TK: 'Turkish Airlines',
+      EK: 'Emirates',
+      AY: 'Finnair',
+      TP: 'TAP Portugal',
+      AZ: 'ITA Airways',
+      LX: 'SWISS',
+      P5: 'Wingo',
+      E9: 'Iberojet',
+      '2W': 'World2Fly',
+      BF: 'French Bee',
+      Q4: 'Euroairlines'
+    };
+    const MONTHS_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+    function fmtDateEs(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || 'Flexible';
+      const [y, m, d] = iso.split('-');
+      return `${d} ${MONTHS_ES[Number(m) - 1]} ${y}`;
+    }
+    function parseFlightRow(f) {
+      const title = String(f.title || '');
+      const origMatch = title.match(/:\s*([A-Z]{3})\s*→\s*([^(]+?)\s*\(([A-Z]{3})\)/);
+      const orig = origMatch ? origMatch[1] : String(f.origin_airports || '').slice(0, 3);
+      const destCity = origMatch ? origMatch[2].trim() : title.slice(0, 34);
+      const destCode = origMatch ? origMatch[3] : '—';
+      const priceM = title.match(/\$([\d,]+)/);
+      const total = priceM ? Number(priceM[1].replace(/,/g, '')) : 0;
+      const isRound = /redondo/i.test(title) || !/sencillo/i.test(title);
+      const metaM = title.match(/\(([^()]+?)\s*·\s*(\d{4}-\d{2}-\d{2})(?:\s*a\s*(\d{4}-\d{2}-\d{2}))?\)/);
+      const rawCarrier = metaM ? metaM[1].trim() : (f.source === 'vuelax_mx' ? 'Vuelax' : 'Directo');
+      const airline = AIRLINE_NAMES[rawCarrier] || rawCarrier;
+      const dep = metaM ? metaM[2] : '';
+      const ret = metaM && metaM[3] ? metaM[3] : '';
+      let days = '';
+      if (dep && ret) {
+        const diff = Math.round((new Date(ret) - new Date(dep)) / 86400000);
+        if (diff > 0 && diff < 365) days = `${diff} días`;
+      }
+      const region = String(f.origin_airports || '').includes('Europa') ? 'Europa' : 'Sudamérica';
+      const isGanga = title.includes('GANGA') || (region === 'Europa' && total > 0 && total <= 11500) || (region === 'Sudamérica' && total > 0 && total <= 5800);
+      return { orig, destCity, destCode, total, isRound, airline, dep, ret, days, region, isGanga, url: f.url };
+    }
+
     function renderFlights() {
       const all = (S.data && S.data.flights) || [];
       document.getElementById('b-flights').textContent = all.length;
-      let list = all.slice();
-      if (S.fOrig !== 'all') list = list.filter((f) => String(f.origin_airports || '').startsWith(S.fOrig));
-      if (S.fReg !== 'all') list = list.filter((f) => String(f.origin_airports || '').includes(S.fReg));
-      if (S.fQ) list = list.filter((f) => (f.title + ' ' + f.origin_airports + ' ' + f.summary).toLowerCase().includes(S.fQ));
-      const priceOf = (f) => {
-        const m = String(f.title || '').match(/\$([\d,]+)/);
-        return m ? Number(m[1].replace(/,/g, '')) : 999999;
-      };
-      list.sort((a, b) => priceOf(a) - priceOf(b));
+      let list = all.map(parseFlightRow);
+      if (S.fOrig !== 'all') list = list.filter((x) => x.orig === S.fOrig);
+      if (S.fReg !== 'all') list = list.filter((x) => x.region === S.fReg);
+      if (S.fQ) {
+        list = list.filter((x) =>
+          (x.orig + ' ' + x.destCity + ' ' + x.destCode + ' ' + x.airline + ' ' + x.region).toLowerCase().includes(S.fQ)
+        );
+      }
+      list.sort((a, b) => (a.total || 999999) - (b.total || 999999));
       document.getElementById('flightsMeta').textContent = `${list.length} RUTAS 365D`;
       const body = document.getElementById('flightsBody');
       if (!list.length) {
-        body.innerHTML = '<tr><td colspan="4" class="empty">Sin rutas registradas para este filtro en el barrido actual de 365 días.</td></tr>';
+        body.innerHTML = '<tr><td colspan="7" class="empty">Sin rutas registradas para este filtro en el barrido actual de 365 días.</td></tr>';
         return;
       }
-      body.innerHTML = list.map((f) => `
-        <tr>
-          <td><span class="chip ${String(f.origin_airports).includes('Europa') ? 'blue' : 'green'}">${esc(f.origin_airports)}</span></td>
-          <td><div class="a-name">${esc(f.title)}</div></td>
-          <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t3)">${esc(f.source)}</td>
-          <td class="num"><a class="btn-glass btn-cart" href="${esc(f.url)}" target="_blank" rel="noopener">Ver Vuelo ↗</a></td>
-        </tr>`).join('');
+      body.innerHTML = list.map((x) => {
+        const half = x.total > 0 ? Math.round(x.total / 2) : 0;
+        const regChip = x.region === 'Europa' ? 'blue' : 'green';
+        return `
+          <tr>
+            <td>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:var(--t1)">${esc(x.orig)}</div>
+              <div style="font-size:11px;color:var(--t3)">${esc(ORIGIN_NAMES[x.orig] || 'México')}</div>
+            </td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:var(--t1)">${esc(x.destCode)}</span>
+                <span class="chip ${regChip}">${esc(x.region)}</span>
+              </div>
+              <div style="font-size:12px;color:var(--t2);margin-top:2px;">${esc(x.destCity)}</div>
+            </td>
+            <td>
+              <div style="font-weight:600;color:var(--t1)">${esc(x.airline)}</div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--green)">Sin Visa EUA</div>
+            </td>
+            <td>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--t1);font-weight:600">
+                ${x.dep ? `${fmtDateEs(x.dep)}${x.ret ? ' → ' + fmtDateEs(x.ret) : ''}` : 'Fechas flexibles'}
+              </div>
+              ${x.days ? `<div style="font-size:11px;color:var(--t3);margin-top:2px;">Estancia ${esc(x.days)}</div>` : ''}
+            </td>
+            <td class="num">
+              <div style="font-size:13px;font-weight:600;color:var(--t2)">${half ? mxn(half) : '—'}</div>
+              <div style="font-size:10.5px;color:var(--t3)">c/ tramo aprox.</div>
+            </td>
+            <td class="num">
+              <div class="p-now" style="font-size:16px;">${x.total ? mxn(x.total) : 'Ver'}</div>
+              <span class="chip ${x.isGanga ? 'red' : 'green'}" style="margin-top:3px;">${x.isGanga ? 'Ganga 365d' : (x.isRound ? 'Redondo MXN' : 'Sencillo')}</span>
+            </td>
+            <td class="num"><a class="btn-glass btn-cart" href="${esc(x.url)}" target="_blank" rel="noopener">Ver Vuelo ↗</a></td>
+          </tr>`;
+      }).join('');
     }
 
     function renderCatalog() {
