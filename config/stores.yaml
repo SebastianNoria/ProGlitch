@@ -379,6 +379,7 @@ stores:
   - name: audio_pro
     handle: all
   tier: 2
+  base_currency: USD
 - id: montepiedad
   name: Nacional Monte de Piedad
   platform: shopify
@@ -729,6 +730,7 @@ stores:
   - name: apple
     handle: apple
   tier: 2
+  base_currency: USD
 - id: rematech_apple
   name: Rematech (MacBook & Studio Display)
   platform: shopify

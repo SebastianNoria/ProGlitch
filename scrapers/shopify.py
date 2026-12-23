@@ -145,7 +145,11 @@ def scrape_shopify_store(
     base_url = store_cfg["base_url"].rstrip("/")
     collections = list(store_cfg.get("collections") or [{"name": "general", "handle": "all"}])
     effective_limit = 20 if probe_only else min(max(page_size, 250), 250)
-    _, fx_to_mxn = _detect_shopify_currency(client, base_url)
+    explicit_cur = str(store_cfg.get("base_currency") or "").upper().strip()
+    if explicit_cur in FX_TO_MXN:
+        fx_to_mxn = FX_TO_MXN[explicit_cur]
+    else:
+        _, fx_to_mxn = _detect_shopify_currency(client, base_url)
     attempts: list[ScrapeAttempt] = []
 
     if not probe_only and len(collections) == 1 and collections[0].get("handle") == "all":
