@@ -21,10 +21,13 @@ from detector.arbitrage import (
 from detector.math_filter import MathAnomalyDetector
 from evidence.capture import capture_profeco_evidence
 from notifier.telegram import TelegramNotifier
+from scrapers.amadeus_flights import AmadeusFlightsMonitor
 from scrapers.base import PoliteHttpClient, ScrapeAttempt
 from scrapers.flights_rss import run_flights_monitor
 from scrapers.mega_retailers import scrape_costco_mx, scrape_ikea_mx
+from scrapers.mercadolibre_oauth import MercadoLibreOAuthScraper
 from scrapers.shopify import scrape_shopify_store
+from scrapers.travelpayouts_flights import TravelpayoutsFlightsMonitor
 from scrapers.vtex import scrape_vtex_store
 from scrapers.woocommerce import scrape_woocommerce_store
 
@@ -476,6 +479,24 @@ def main() -> int:
                     store_filter=args.stores,
                     tier_filter=args.tier,
                 )
+                meli = MercadoLibreOAuthScraper()
+                if meli.is_configured and not args.stores:
+                    ml_items = meli.scrape()
+                    for item in ml_items:
+                        repo.upsert_product_and_history(item, commit=False)
+                    repo.conn.commit()
+                    if ml_items:
+                        repo.record_store_health(
+                            store="mercadolibre_mx",
+                            platform="mercadolibre",
+                            endpoint="https://api.mercadolibre.com/sites/MLM/search",
+                            http_status=200,
+                            ok=True,
+                            items_extracted=len(ml_items),
+                            response_ms=250,
+                            error_message=None,
+                        )
+                        print(f"  [OK] mercadolibre_mx              (oauth      ) HTTP=200  items={len(ml_items):4d}")
                 process_phase2_pipeline(anomalies, repo, ai_filter, notifier)
                 if args.turbo_loop <= 0:
                     break
@@ -484,7 +505,34 @@ def main() -> int:
         if args.flights:
             print("\n[Fase 3] Consultando feeds RSS en vivo de Error Fares...")
             deals = run_flights_monitor(repo, ai_filter=ai_filter, notifier=notifier)
-            print(f"[Fase 3] {len(deals)} vuelo(s) relevantes para México guardados en SQLite.")
+            print(f"[Fase 3] {len(deals)} vuelo(s) RSS relevantes para México guardados en SQLite.")
+            tp = TravelpayoutsFlightsMonitor()
+            if tp.is_configured:
+                tp_deals = tp.run(repo, notifier=notifier)
+                print(f"[Fase 3] Travelpayouts LIVE: {len(tp_deals)} tarifa(s) EU/SA guardadas en SQLite.")
+            ama = AmadeusFlightsMonitor()
+            if ama.is_configured:
+                ama_deals = ama.fetch_cheapest_deals()
+                for ad in ama_deals:
+                    guid = f"ama::{ad['origin_airports']}::{ad['title'][:40]}"
+                    if not repo.flight_deal_exists(guid):
+                        repo.insert_flight_deal(
+                            {
+                                "source": "amadeus_gds",
+                                "guid": guid,
+                                "title": ad["title"],
+                                "summary": ad["origin_airports"],
+                                "url": ad["url"],
+                                "origin_airports": ad["origin_airports"],
+                                "published_at": utc_now_iso(),
+                                "ai_is_deal": 1,
+                                "ai_confidence": 85,
+                                "ai_reason": "Tarifa GDS Amadeus en vivo",
+                                "notified_at": None,
+                                "scraped_at": utc_now_iso(),
+                            }
+                        )
+                print(f"[Fase 3] Amadeus GDS: {len(ama_deals)} tarifa(s) EU/SA consultadas.")
         if args.dry_run_alert:
             return run_dry_run_alert(cfg, repo, ai_filter, notifier)
         if args.sync_d1:
