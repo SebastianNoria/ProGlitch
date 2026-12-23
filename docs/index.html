@@ -618,6 +618,13 @@
     <!-- TAB 1: MERCADO TIENDAS DIRECTAS -->
     <section id="panel-radar" class="panel active">
       <div class="lg-card toolbar">
+        <div class="seg" id="archPills">
+          <button class="seg-btn on" data-arch="all" type="button">Todos</button>
+          <button class="seg-btn" data-arch="oldmoney" type="button">Estilo Old Money</button>
+          <button class="seg-btn" data-arch="casa" type="button">Armar Casa</button>
+          <button class="seg-btn" data-arch="novia" type="button">Regalos Novia</button>
+        </div>
+
         <div class="seg" id="tierPills">
           <button class="seg-btn on" data-tier="all" type="button">Todo</button>
           <button class="seg-btn" data-tier="error_humano" type="button">Error / Arbitraje</button>
@@ -765,7 +772,12 @@
   </div>
 
   <script>
-    const S = { data: null, tab: 'radar', tier: 'all', cat: 'all', sort: 'priority', q: '', vert: 'apple' };
+    const S = { data: null, tab: 'radar', arch: 'all', tier: 'all', cat: 'all', sort: 'priority', q: '', vert: 'apple' };
+    const ARCH_CATS = {
+      oldmoney: new Set(['ropa_lujo', 'relojeria', 'lentes', 'skincare']),
+      casa: new Set(['electrodomesticos', 'lavadoras', 'refrigeradores', 'parrillas', 'pantallas', 'hogar', 'herramientas']),
+      novia: new Set(['joyeria', 'skincare', 'ropa_lujo', 'relojeria', 'lentes'])
+    };
     const mxn = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { maximumFractionDigits: 0 });
     const esc = (v) => String(v || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
@@ -785,6 +797,14 @@
         S.tab = b.dataset.tab;
         document.querySelectorAll('.nav-item').forEach((x) => x.classList.toggle('active', x === b));
         document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-' + S.tab));
+      });
+    });
+
+    document.querySelectorAll('#archPills .seg-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        S.arch = b.dataset.arch;
+        document.querySelectorAll('#archPills .seg-btn').forEach((x) => x.classList.toggle('on', x === b));
+        renderDeals();
       });
     });
 
@@ -835,6 +855,7 @@
     function renderDeals() {
       if (!S.data) return;
       let list = S.data.deals.slice();
+      if (S.arch !== 'all' && ARCH_CATS[S.arch]) list = list.filter((d) => ARCH_CATS[S.arch].has(d.category));
       if (S.tier !== 'all') list = list.filter((d) => d.tier === S.tier);
       if (S.cat !== 'all') list = list.filter((d) => d.category === S.cat);
       if (S.q) list = list.filter((d) => (d.title + ' ' + d.store + ' ' + d.category + ' ' + d.signal).toLowerCase().includes(S.q));

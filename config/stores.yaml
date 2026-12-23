@@ -1121,3 +1121,81 @@ stores:
   enabled: true
   category: herramientas
   max_pages: 3
+- id: steve_madden_tienda
+  platform: shopify
+  base_url: https://www.stevemadden.com.mx
+  tier: 1
+  enabled: true
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: maison_peony
+  platform: shopify
+  base_url: https://maisonpeony.com
+  tier: 1
+  enabled: true
+  collections:
+  - name: skincare
+    handle: all
+- id: roberts_mx
+  platform: vtex
+  base_url: https://www.roberts.com.mx
+  tier: 1
+  enabled: true
+  categories: &id005
+  - name: ropa_lujo
+    query: saco
+  - name: ropa_lujo
+    query: camisa
+  - name: ropa_lujo
+    query: zapato
+- id: highlife_mx
+  platform: vtex
+  base_url: https://www.highlife.com.mx
+  tier: 1
+  enabled: true
+  categories: *id005
+- id: sillas_herman_miller
+  platform: vtex
+  base_url: https://store.hermanmiller.com.mx
+  tier: 1
+  enabled: true
+  categories: &id006
+  - name: hogar
+    query: silla
+  - name: hogar
+    query: edredon
+- id: colchas_concord
+  platform: vtex
+  base_url: https://www.colchasconcord.com.mx
+  tier: 2
+  enabled: true
+  categories: *id006
+- id: mirage_mx
+  platform: woocommerce
+  base_url: https://mirage.mx
+  tier: 2
+  enabled: true
+  category: electrodomesticos
+  max_pages: 3
+- id: el_elefante_hogar
+  platform: woocommerce
+  base_url: https://elelefante.com.mx
+  tier: 2
+  enabled: true
+  category: hogar
+  max_pages: 3
+- id: colchones_restonic
+  platform: woocommerce
+  base_url: https://restonic.com.mx
+  tier: 2
+  enabled: true
+  category: hogar
+  max_pages: 3
+- id: rheem_mx
+  platform: woocommerce
+  base_url: https://rheem.com.mx
+  tier: 2
+  enabled: true
+  category: electrodomesticos
+  max_pages: 3
