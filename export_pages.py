@@ -11,7 +11,7 @@ import yaml
 
 from db.repository import RadarRepository
 from detector.arbitrage import find_cross_store_arbitrage, load_price_baseline
-from detector.math_filter import MathAnomalyDetector, _detect_human_error_signatures
+from detector.math_filter import MathAnomalyDetector, _detect_human_error_signatures, is_placeholder_price
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -107,6 +107,10 @@ def export_pages_json(
         """
     ).fetchall()
     for r in hist_rows:
+        det_p = float(r["detected_price"] or 0)
+        ref_p = float(r["reference_price"] or det_p)
+        if is_placeholder_price(det_p) or is_placeholder_price(ref_p):
+            continue
         key = (r["store"], r["title"][:40])
         if key in seen:
             continue
@@ -122,8 +126,8 @@ def export_pages_json(
                 "tier": "error_humano",
                 "signal": f"{'Re-stock' if is_restock else 'Caída Histórica'} (-{disc:.0f}%)",
                 "reasons": [r["math_reasons"] or ""],
-                "detected_price": float(r["detected_price"]),
-                "reference_price": float(r["reference_price"] or r["detected_price"]),
+                "detected_price": det_p,
+                "reference_price": ref_p,
                 "discount_pct": disc,
                 "url": r["url"],
                 "image_url": r["image_url"],
@@ -141,6 +145,8 @@ def export_pages_json(
         WHERE in_stock = 1
           AND list_price IS NOT NULL
           AND list_price > current_price
+          AND list_price < 850000
+          AND current_price < 850000
           AND ((list_price - current_price)/list_price*100.0) >= 50.0
           AND current_price >= 800
         ORDER BY disc DESC, (list_price - current_price) DESC
@@ -148,6 +154,8 @@ def export_pages_json(
     ).fetchall()
 
     for r in rows:
+        if is_placeholder_price(float(r["current_price"])) or is_placeholder_price(float(r["list_price"])):
+            continue
         if det.is_excluded_accessory(r["title"]):
             continue
         key = (r["store"], r["title"][:40])
@@ -240,6 +248,8 @@ def export_pages_json(
         WHERE in_stock = 1
           AND list_price IS NOT NULL
           AND list_price > current_price
+          AND list_price < 850000
+          AND current_price < 850000
           AND ((list_price - current_price)/list_price*100.0) >= 25.0
           AND current_price >= 250
         ORDER BY (list_price - current_price) DESC, disc DESC
@@ -249,6 +259,8 @@ def export_pages_json(
     promos: list[dict[str, Any]] = []
     seen_p: set[tuple[str, str]] = set()
     for r in promo_rows:
+        if is_placeholder_price(float(r["current_price"])) or is_placeholder_price(float(r["list_price"])):
+            continue
         if det.is_excluded_accessory(r["title"]):
             continue
         k = (r["store"], r["title"][:38])

@@ -11,6 +11,25 @@ def _norm_text(text: str) -> str:
     return "".join(c for c in nfkd if not unicodedata.combining(c))
 
 
+def is_placeholder_price(price: Optional[float]) -> bool:
+    """
+    Detects ERP/VTEX sentinel/placeholder prices (e.g. $99,999, $999,999, $9,999,999,
+    $1,000,000 or >= $850,000 MXN) used by retailers like Doto/VTEX when updating SKUs.
+    """
+    if price is None or price <= 0:
+        return True
+    p = float(price)
+    if p >= 850_000.0:
+        return True
+    rounded = int(round(p))
+    if rounded in {99999, 999999, 9999999, 99999999, 1000000, 10000000}:
+        return True
+    s = str(rounded)
+    if len(s) >= 5 and set(s) == {"9"}:
+        return True
+    return False
+
+
 @dataclass
 class MathAnomalyResult:
     is_candidate: bool
@@ -28,7 +47,7 @@ def _detect_human_error_signatures(ref_price: float, cur_price: float) -> list[s
       3) Precio en USD pegado directo en MXN sin convertir (~16.5x a 22.5x)
       4) Descuento extremo (>=82%) que no es porcentaje redondo de campaña
     """
-    if cur_price <= 0 or ref_price <= cur_price:
+    if cur_price <= 0 or ref_price <= cur_price or is_placeholder_price(ref_price) or is_placeholder_price(cur_price):
         return []
     sigs: list[str] = []
     ratio = ref_price / cur_price
@@ -99,13 +118,17 @@ class MathAnomalyDetector:
             return MathAnomalyResult(False, 0, None, None, [])
 
         price = float(item["current_price"])
-        if price <= 0:
+        if is_placeholder_price(price):
             return MathAnomalyResult(False, 0, None, None, [])
 
         if self.is_excluded_accessory(item["title"]):
             return MathAnomalyResult(False, 0, None, None, [])
 
-        list_price = float(item["list_price"]) if item.get("list_price") else None
+        raw_lp = float(item["list_price"]) if item.get("list_price") else None
+        list_price = None if is_placeholder_price(raw_lp) else raw_lp
+        if is_placeholder_price(historical_median):
+            historical_median = None
+
         score = 0
         reasons: list[str] = []
         ref_price: Optional[float] = None

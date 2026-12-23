@@ -974,6 +974,47 @@
     const rankOf = (t) => t === 'error_humano' ? 0 : t === 'remate_fuerte' ? 1 : 2;
     const chipOf = (t) => t === 'error_humano' ? 'red' : t === 'remate_fuerte' ? 'amber' : 'green';
 
+    const LOWER_WORDS = new Set(['de','del','la','las','el','los','en','con','para','por','sin','y','o','a','al','un','una']);
+    const BRAND_CASE = {
+      iphone:'iPhone', ipad:'iPad', macbook:'MacBook', airpods:'AirPods', imac:'iMac',
+      playstation:'PlayStation', ps5:'PS5', ps4:'PS4', xbox:'Xbox', nintendo:'Nintendo',
+      magsafe:'MagSafe', bluetooth:'Bluetooth', wifi:'WiFi', smartwatch:'Smartwatch',
+      led:'LED', oled:'OLED', qled:'QLED', uhd:'UHD', fhd:'FHD', hd:'HD', tv:'TV',
+      '4k':'4K', '8k':'8K', usb:'USB', 'usb-c':'USB-C', hdmi:'HDMI', ssd:'SSD', ram:'RAM',
+      gb:'GB', tb:'TB', mah:'mAh', rms:'RMS', tws:'TWS', anc:'ANC', gps:'GPS',
+      '5g':'5G', lte:'LTE', nfc:'NFC', uv:'UV', spf:'SPF', bmx:'BMX',
+      '10k':'10K', '14k':'14K', '18k':'18K', '24k':'24K',
+      stf:'STF', tcl:'TCL', lg:'LG', hp:'HP', msi:'MSI', jbl:'JBL', dji:'DJI', bmw:'BMW', ktm:'KTM',
+      mx:'MX', usa:'USA', xl:'XL', xxl:'XXL', xs:'XS', ml:'ml', kg:'kg', cm:'cm', mm:'mm'
+    };
+
+    function cleanTitle(raw) {
+      if (!raw) return '';
+      const cleaned = String(raw)
+        .replace(/\s*\|\s*/g, ' · ')
+        .replace(/\s+[-–—]\s+/g, ' · ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return cleaned.split(' ').map((tok, idx) => {
+        if (tok === '·' || tok === '/') return tok;
+        const m = tok.match(/^([^A-Za-zÀ-ÿ0-9]*)([A-Za-zÀ-ÿ0-9\-]+)([^A-Za-zÀ-ÿ0-9]*)$/);
+        if (!m) return tok;
+        const [, pre, core, post] = m;
+        const low = core.toLowerCase();
+        if (BRAND_CASE[low]) return pre + BRAND_CASE[low] + post;
+        if (/^\d+(gb|tb|mah|w|ml|kg|cm|mm|k|p|hz|cc|in|oz)$/i.test(core)) {
+          return pre + core.replace(/gb/i,'GB').replace(/tb/i,'TB').replace(/mah/i,'mAh').replace(/hz/i,'Hz').replace(/cc/i,'cc').replace(/ml/i,'ml').replace(/kg/i,'kg').replace(/cm/i,'cm').replace(/mm/i,'mm').replace(/k$/i,'K') + post;
+        }
+        if (/^[A-Z0-9\-]{4,}$/.test(core) && /\d/.test(core)) return pre + core + post; // Model SKU e.g. 75S551G
+        if (idx > 0 && LOWER_WORDS.has(low)) return pre + low + post;
+        return pre + low.charAt(0).toUpperCase() + low.slice(1) + post;
+      }).join(' ');
+    }
+
+    function cleanStoreName(s) {
+      return cleanTitle(String(s || '').replace(/_/g, ' '));
+    }
+
     function renderDeals() {
       if (!S.data) return;
       let list = S.data.deals.slice();
@@ -995,11 +1036,10 @@
       }
       body.innerHTML = list.map((d) => {
         const sav = Math.max(0, (d.reference_price || 0) - (d.detected_price || 0));
-        const img = d.image_url ? `<img src="${esc(d.image_url)}" alt="" loading="lazy" onerror="this.outerHTML='<span>MX</span>'" />` : `<span>${esc(d.category.slice(0,3))}</span>`;
         const cartBtn = d.cart_url ? `<a class="btn btn-primary" href="${esc(d.cart_url)}" target="_blank" rel="noopener">Al carrito</a>` : '';
         return `
           <tr>
-            <td><div class="asset"><div class="thumb">${img}</div><div><div class="a-title">${esc(d.title)}</div><div class="a-sub">${esc(d.store.replace(/_/g,' '))} · ${esc(d.category.replace(/_/g,' '))}</div></div></div></td>
+            <td><div class="a-title">${esc(cleanTitle(d.title))}</div><div class="a-sub">${esc(cleanStoreName(d.store))} · ${esc(cleanStoreName(d.category))}</div></td>
             <td><span class="chip ${chipOf(d.tier)}">${esc(d.signal)}</span></td>
             <td>${dropSpark(d.discount_pct, d.tier)}</td>
             <td class="num"><span class="p-now">${mxn(d.detected_price)}</span><span class="p-old">${mxn(d.reference_price)}</span></td>
@@ -1025,12 +1065,11 @@
       }
       body.innerHTML = list.map((p) => {
         const sav = Math.max(0, (p.reference_price || 0) - (p.detected_price || 0));
-        const img = p.image_url ? `<img src="${esc(p.image_url)}" alt="" loading="lazy" onerror="this.outerHTML='<span>MX</span>'" />` : `<span>${esc(p.category.slice(0,3))}</span>`;
         const cartBtn = p.cart_url ? `<a class="btn btn-primary" href="${esc(p.cart_url)}" target="_blank" rel="noopener">Al carrito</a>` : '';
         return `
           <tr>
-            <td><div class="asset"><div class="thumb">${img}</div><div><div class="a-title">${esc(p.title)}</div><div class="a-sub">${esc(p.store.replace(/_/g,' '))}</div></div></div></td>
-            <td><span class="chip blue">${esc(p.category.replace(/_/g,' '))}</span></td>
+            <td><div class="a-title">${esc(cleanTitle(p.title))}</div><div class="a-sub">${esc(cleanStoreName(p.store))}</div></td>
+            <td><span class="chip blue">${esc(cleanStoreName(p.category))}</span></td>
             <td class="num"><span class="p-now">${mxn(p.detected_price)}</span><span class="p-old">${mxn(p.reference_price)}</span></td>
             <td class="num"><span class="chip green">-${Math.round(p.discount_pct)}%</span></td>
             <td class="num"><span class="p-save">${mxn(sav)}</span></td>

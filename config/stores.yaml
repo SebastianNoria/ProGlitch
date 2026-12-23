@@ -386,8 +386,12 @@ stores:
   base_url: https://tienda.montepiedad.com.mx
   enabled: true
   collections:
+  - name: empeno
+    handle: productos-con-inventario
   - name: joyeria
-    handle: all
+    handle: coleccion-de-lujo
+  - name: relojeria
+    handle: gama-alta
   tier: 1
 - id: guvier
   name: Guvier Alta Joyería
@@ -426,14 +430,20 @@ stores:
     handle: all
   tier: 2
 - id: tiendadonde
-  name: Tienda Dondé
+  name: Fundación Dondé (Tienda Dondé)
   platform: shopify
-  base_url: https://tiendadonde.com
+  base_url: https://tiendadonde.com.mx
   enabled: true
   collections:
-  - name: joyeria
+  - name: empeno
     handle: all
-  tier: 2
+  - name: apple
+    handle: apple-1
+  - name: joyeria
+    handle: anillos-seminuevos
+  - name: electronica
+    handle: audio
+  tier: 1
 - id: avera
   name: Avera Electrodomésticos
   platform: shopify
