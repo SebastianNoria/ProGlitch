@@ -187,13 +187,17 @@ def run_scrape(
                     total_items += len(att.items)
                     continue
 
+                cat_p10_cache: dict[str, tuple[float | None, int]] = {}
                 for item in att.items:
                     if item["sku"] in seen_skus:
                         continue
                     seen_skus.add(item["sku"])
                     hist_med, hist_n = repo.get_historical_median(item["store"], item["sku"])
-                    cat_p10, _ = repo.get_category_p10(item["category"])
-                    is_new = repo.upsert_product_and_history(item)
+                    cat = item["category"]
+                    if cat not in cat_p10_cache:
+                        cat_p10_cache[cat] = repo.get_category_p10(cat)
+                    cat_p10, _ = cat_p10_cache[cat]
+                    is_new = repo.upsert_product_and_history(item, commit=False)
                     total_items += 1
 
                     res = detector.evaluate(
@@ -224,6 +228,7 @@ def run_scrape(
                         anomaly_id = repo.insert_anomaly(anomaly_record)
                         anomaly_record["id"] = anomaly_id
                         new_anomalies.append(anomaly_record)
+                repo.conn.commit()
 
             status_tag = "OK" if ok_count > 0 else "ERR"
             last_err = next((a.error_message for a in attempts if not a.ok), "")

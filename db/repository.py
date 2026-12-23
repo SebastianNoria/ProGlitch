@@ -20,6 +20,8 @@ class RadarRepository:
         self._init_schema()
 
     def _init_schema(self) -> None:
+        self.conn.execute("PRAGMA journal_mode = WAL;")
+        self.conn.execute("PRAGMA synchronous = NORMAL;")
         schema_file = Path(__file__).parent / "schema.sql"
         sql = schema_file.read_text(encoding="utf-8")
         self.conn.executescript(sql)
@@ -70,7 +72,7 @@ class RadarRepository:
         idx = max(0, int(len(prices) * 0.10) - 1)
         return prices[idx], len(prices)
 
-    def upsert_product_and_history(self, item: dict[str, Any]) -> bool:
+    def upsert_product_and_history(self, item: dict[str, Any], *, commit: bool = True) -> bool:
         """Inserts or updates a product and appends to price_history. Returns True if product is brand new."""
         existing = self.get_product(item["store"], item["sku"])
         is_new = existing is None
@@ -136,7 +138,8 @@ class RadarRepository:
                 now,
             ),
         )
-        self.conn.commit()
+        if commit:
+            self.conn.commit()
         return is_new
 
     def was_anomaly_recently_recorded(

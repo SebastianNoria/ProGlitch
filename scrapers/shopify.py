@@ -1,9 +1,46 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 from urllib.parse import urljoin
 
 from scrapers.base import PoliteHttpClient, ScrapeAttempt, normalize_product
+
+HIGH_VALUE_COLLECTION_RE = re.compile(
+    r"(reloj|watch|joya|joyer|oro|cadena|anillo|diamante|brazalete|collar|"
+    r"iphone|ipad|macbook|mac|airpods|apple|celular|smartphone|tablet|"
+    r"laptop|comput|monitor|gaming|consola|pantalla|tv|"
+    r"lavadora|secadora|refrigerador|estufa|parrilla|campana|horno|cafetera|electro|"
+    r"moto|bici|camara|dron|ecoflow|audio|guitarra|bafle|herramienta|lente)",
+    re.IGNORECASE,
+)
+
+
+def _discover_high_value_collections(
+    client: PoliteHttpClient,
+    base_url: str,
+    max_collections: int = 4,
+) -> list[dict[str, str]]:
+    """
+    Auto-discovers real high-value collections via Shopify's public /collections.json
+    so we scan targeted high-ticket verticals instead of a single generic page.
+    """
+    status, data, _, err = client.get_json(f"{base_url}/collections.json", params={"limit": 50})
+    if err or not isinstance(data, dict):
+        return []
+    found: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for col in data.get("collections") or []:
+        handle = str(col.get("handle") or "").strip()
+        title = str(col.get("title") or "").strip()
+        if not handle or handle in seen:
+            continue
+        if HIGH_VALUE_COLLECTION_RE.search(f"{handle} {title}"):
+            seen.add(handle)
+            found.append({"name": handle[:24], "handle": handle})
+            if len(found) >= max_collections:
+                break
+    return found
 
 
 def _parse_shopify_products(
@@ -68,17 +105,26 @@ def _parse_shopify_products(
 def scrape_shopify_store(
     client: PoliteHttpClient,
     store_cfg: dict[str, Any],
-    page_size: int = 40,
+    page_size: int = 250,
     probe_only: bool = False,
 ) -> list[ScrapeAttempt]:
     """
-    Scrapes Page 1 of configured Shopify collections (or /products.json fallback)
-    using price-ascending and created-descending strategies.
+    Max-efficiency Shopify extractor:
+      - Uses limit=250 (Shopify's max per request: 6x more SKUs with zero extra requests).
+      - Auto-discovers high-value collections via /collections.json when configured with 'all',
+        so every high-value vertical (watches, jewelry, Apple, appliances, phones) is covered.
     """
     store_id = store_cfg["id"]
     base_url = store_cfg["base_url"].rstrip("/")
-    collections = store_cfg.get("collections") or [{"name": "general", "handle": "all"}]
+    collections = list(store_cfg.get("collections") or [{"name": "general", "handle": "all"}])
+    effective_limit = 20 if probe_only else min(max(page_size, 250), 250)
     attempts: list[ScrapeAttempt] = []
+
+    if not probe_only and len(collections) == 1 and collections[0].get("handle") == "all":
+        discovered = _discover_high_value_collections(client, base_url, max_collections=4)
+        if discovered:
+            base_cat = collections[0]["name"]
+            collections = [{"name": base_cat, "handle": d["handle"]} for d in discovered]
 
     if probe_only:
         collections = collections[:1]
@@ -94,10 +140,9 @@ def scrape_shopify_store(
                 if handle == "all"
                 else f"{base_url}/collections/{handle}/products.json"
             )
-            params = {"limit": page_size, "page": 1, "sort_by": sort_by}
+            params = {"limit": effective_limit, "page": 1, "sort_by": sort_by}
             status, data, ms, err = client.get_json(endpoint, params=params)
 
-            # Fallback to /products.json if collection handle 404s
             if status == 404 and handle != "all":
                 endpoint = f"{base_url}/products.json"
                 status, data, ms, err = client.get_json(endpoint, params=params)
@@ -107,7 +152,7 @@ def scrape_shopify_store(
                     ScrapeAttempt(
                         store=store_id,
                         platform="shopify",
-                        endpoint=f"{endpoint}?sort_by={sort_by}",
+                        endpoint=f"{endpoint}?limit={effective_limit}&sort_by={sort_by}",
                         http_status=status,
                         ok=False,
                         response_ms=ms,
@@ -124,7 +169,7 @@ def scrape_shopify_store(
                 ScrapeAttempt(
                     store=store_id,
                     platform="shopify",
-                    endpoint=f"{endpoint}?sort_by={sort_by}",
+                    endpoint=f"{endpoint}?limit={effective_limit}&sort_by={sort_by}",
                     http_status=status,
                     ok=True,
                     items=items,

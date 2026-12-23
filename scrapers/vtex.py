@@ -132,17 +132,18 @@ def _fetch_legacy_catalog(
 def scrape_vtex_store(
     client: PoliteHttpClient,
     store_cfg: dict[str, Any],
-    page_size: int = 40,
+    page_size: int = 50,
     probe_only: bool = False,
 ) -> list[ScrapeAttempt]:
     """
-    Scrapes Page 1 of configured VTEX categories ordered by price_asc, discount_desc, and newest.
-    Automatically tries Intelligent Search first, then falls back to Legacy Catalog API.
+    Scrapes all configured high-value VTEX categories (up to 50 SKUs/request, VTEX's native max)
+    ordered by price_asc, discount_desc, and newest.
     """
     store_id = store_cfg["id"]
     base_url = store_cfg["base_url"].rstrip("/")
     mode = store_cfg.get("vtex_mode", "auto")
     categories = store_cfg.get("categories") or [{"name": "general", "query": "electronica"}]
+    page_size = min(max(page_size, 50), 50)
     attempts: list[ScrapeAttempt] = []
 
     if probe_only:
