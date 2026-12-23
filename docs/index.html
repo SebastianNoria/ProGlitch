@@ -1040,7 +1040,10 @@
     }
 
     function gfUrl(fromCode, toCode, dep, ret) {
-      return `https://www.google.com/travel/flights?q=Flights%20from%20${fromCode}%20to%20${toCode}%20on%20${dep}${ret ? '%20through%20' + ret : ''}&curr=MXN`;
+      if (ret) {
+        return `https://www.google.com/travel/flights?q=Flights%20from%20${fromCode}%20to%20${toCode}%20on%20${dep}%20through%20${ret}&curr=MXN`;
+      }
+      return `https://www.google.com/travel/flights?q=Flights%20from%20${fromCode}%20to%20${toCode}%20on%20${dep}%20oneway&curr=MXN`;
     }
 
     function stopsLabel(stops) {
@@ -1242,20 +1245,40 @@
           if (S.fQ && !(x.city + ' ' + x.dest).toLowerCase().includes(S.fQ)) return false;
           return true;
         });
-        badge.textContent = `${list.length} Error Fares (Z-Score)`;
+        badge.textContent = `${list.length} Error Fares (Solo ida · Z-Score)`;
         if (!list.length) {
           strip.innerHTML = '<div style="font-size:12.5px;color:var(--ink-2);padding:8px 4px;">Ningún vuelo cae ≥35% abajo de su mediana de 365 días en este filtro.</div>';
           return;
         }
-        strip.innerHTML = list.slice(0, 18).map((g) => `
-          <a class="st-card" href="${gfUrl(g.orig, g.dest, g.dep, '')}" target="_blank" rel="noopener" style="border-color:rgba(217,45,32,0.32);">
+        strip.innerHTML = list.slice(0, 18).map((g, idx) => {
+          const inner = `
             <div class="st-top">
               <span class="st-route">${esc(g.orig)} → ${esc(g.city)}</span>
               <span class="chip red" style="padding:2px 7px;font-size:10px;">-${Math.round(g.drop_pct)}% · Z=${g.z_score}</span>
             </div>
-            <div class="st-price" style="color:var(--red);">${mxn(g.price)} <span style="font-size:11px;font-weight:500;color:var(--ink-3);text-decoration:line-through;">${mxn(g.median)}</span></div>
-            <div class="st-meta">${esc(fmtShortDay(g.dep))}${g.via ? ' · vía ' + esc(g.via) : ''} · Mediana 365d</div>
-          </a>`).join('');
+            <div class="st-price" style="color:var(--red);">${mxn(g.price)} <span style="font-size:11px;font-weight:500;color:var(--ink-2);">Solo ida</span> <span style="font-size:11px;font-weight:500;color:var(--ink-3);text-decoration:line-through;">${mxn(g.median)}</span></div>
+            <div class="st-meta">${esc(fmtShortDay(g.dep))}${g.via ? ' · 2 boletos vía ' + esc(g.via) : ' · 1 boleto'} · Mediana 365d</div>`;
+          if (g.via && Array.isArray(g.legs) && g.legs.length >= 2) {
+            return `<button class="st-card" data-gf-idx="${idx}" type="button" style="border-color:rgba(217,45,32,0.32);">${inner}</button>`;
+          }
+          return `<a class="st-card" href="${gfUrl(g.orig, g.dest, g.dep, '')}" target="_blank" rel="noopener" style="border-color:rgba(217,45,32,0.32);">${inner}</a>`;
+        }).join('');
+
+        strip.querySelectorAll('[data-gf-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const g = list[Number(btn.dataset.gfIdx)];
+            if (!g) return;
+            openSelfTransferModal({
+              orig: g.orig,
+              dest: g.dest,
+              city: g.city,
+              price: g.price,
+              dep: g.dep,
+              ret: '',
+              via: { h: g.via, hops: g.legs.length - 1, ov: 0, legs: g.legs, sp: g.median, save: Math.max(0, g.median - g.price) }
+            }, 'ida');
+          });
+        });
         return;
       }
 
