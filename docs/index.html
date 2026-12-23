@@ -691,12 +691,23 @@
               <option value="TLC">TLC — Toluca</option>
               <option value="QRO">QRO — Querétaro</option>
               <option value="MID">MID — Mérida</option>
+              <option value="CUN">CUN — Cancún (Hub Low-Cost EU)</option>
             </select>
           </div>
-          <button class="btn-glass btn-cart" id="btnEuGF" type="button">Todo Europa · Google Flights ↗</button>
-          <button class="btn-glass btn-cart" id="btnSaGF" type="button">Todo Sudamérica · Google Flights ↗</button>
-          <button class="btn-glass" id="btnSkyAll" type="button">Skyscanner Cualquier Destino ↗</button>
-          <button class="btn-glass" id="btnKayakAll" type="button">Kayak Explore Mapa ↗</button>
+          <button class="btn-glass btn-cart" id="btnEuGF" type="button">Todo Europa 365d · Google Flights ↗</button>
+          <button class="btn-glass btn-cart" id="btnSaGF" type="button">Todo Sudamérica 365d · Google Flights ↗</button>
+          <button class="btn-glass" id="btnSkyAll" type="button">Skyscanner Mes Más Barato ↗</button>
+          <button class="btn-glass" id="btnKayakAll" type="button">Kayak Explore ↗</button>
+        </div>
+        <div class="flight-bar" style="padding-top:4px;border-top:1px solid var(--glass-border-soft);">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--t3);text-transform:uppercase;letter-spacing:0.06em;">Low-Cost / Charter Directas:</span>
+          <a class="btn-glass" href="https://www.iberojet.com/es" target="_blank" rel="noopener">Iberojet (CUN→MAD) ↗</a>
+          <a class="btn-glass" href="https://www.w2fly.es/es-mx" target="_blank" rel="noopener">World2Fly (CUN→MAD) ↗</a>
+          <a class="btn-glass" href="https://www.frenchbee.com/en" target="_blank" rel="noopener">French Bee (París ORY) ↗</a>
+          <a class="btn-glass" href="https://flynorse.com" target="_blank" rel="noopener">Norse Atlantic (EU) ↗</a>
+          <a class="btn-glass" href="https://www.flylevel.com/es/" target="_blank" rel="noopener">LEVEL (Barcelona) ↗</a>
+          <a class="btn-glass" href="https://www.arajet.com/es" target="_blank" rel="noopener">Arajet (NLU→SA) ↗</a>
+          <a class="btn-glass" href="https://www.wingo.com/" target="_blank" rel="noopener">Wingo (Colombia) ↗</a>
         </div>
       </div>
 
@@ -903,7 +914,12 @@
     }
 
     function renderFlights() {
-      const list = (S.data && S.data.flights) || [];
+      const list = ((S.data && S.data.flights) || []).slice();
+      const priceOf = (f) => {
+        const m = String(f.title || '').match(/\$([\d,]+)/);
+        return m ? Number(m[1].replace(/,/g, '')) : 999999;
+      };
+      list.sort((a, b) => priceOf(a) - priceOf(b));
       document.getElementById('b-flights').textContent = list.length;
       const body = document.getElementById('flightsBody');
       if (!list.length) {
@@ -912,7 +928,7 @@
       }
       body.innerHTML = list.map((f) => `
         <tr>
-          <td><span class="chip green">${esc(f.origin_airports)}</span></td>
+          <td><span class="chip ${String(f.origin_airports).includes('Europa') ? 'blue' : 'green'}">${esc(f.origin_airports)}</span></td>
           <td><div class="a-name">${esc(f.title)}</div></td>
           <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t3)">${esc(f.source)}</td>
           <td class="num"><a class="btn-glass" href="${esc(f.url)}" target="_blank" rel="noopener">Ver ↗</a></td>
