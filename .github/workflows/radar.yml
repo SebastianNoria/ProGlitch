@@ -1,10 +1,13 @@
-name: Radar de Glitches MX (24/7 $0)
+name: ProGlitch — Radar 24/7 ($0)
 
 on:
   schedule:
     # Ejecuta cada 15 minutos
     - cron: "*/15 * * * *"
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   radar-scan:
@@ -27,11 +30,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: data/radar.db
-          key: radar-db-${{ github.run_id }}
+          key: proglitch-db-${{ github.run_id }}
           restore-keys: |
-            radar-db-
+            proglitch-db-
 
-      - name: Run Radar MX (Stores + AI Filter + Flights + D1 Sync)
+      - name: Run ProGlitch (74 Stores + AI Filter + Flights + D1 Sync)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || 'gemini-2.5-flash' }}
@@ -42,6 +45,14 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           python main.py --run --flights --sync-d1
+          python export_pages.py
+
+      - name: Publish refreshed live data to GitHub Pages (docs/data.json)
+        run: |
+          git config user.name "ProGlitch Bot"
+          git config user.email "proglitch-bot@users.noreply.github.com"
+          git add docs/data.json
+          git diff --cached --quiet || (git commit -m "chore: update live ProGlitch data" && git push)
 
       - name: Upload Escudo Profeco evidence artifacts (if captured)
         if: always()

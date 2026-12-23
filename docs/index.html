@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ProGlitch — Radar de Glitches MX</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel: #111827;
+      --panel-2: #1a2234;
+      --border: #253147;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #f43f5e;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 16px 24px;
+      background: rgba(17, 24, 39, 0.92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .dot { width: 11px; height: 11px; border-radius: 999px; background: var(--green); box-shadow: 0 0 12px var(--green); }
+    .brand h1 { margin: 0; font-size: 19px; letter-spacing: -0.02em; }
+    .brand small { display: block; font-size: 11px; color: var(--muted); }
+    nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    nav button {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 7px 13px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 12px;
+    }
+    nav button.active { background: var(--panel-2); color: var(--text); border-color: var(--border); }
+    main { max-width: 1320px; margin: 0 auto; padding: 22px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    .kpi .val { font-size: 26px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .card-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 15px 18px; border-bottom: 1px solid var(--border);
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 11px; border-radius: 8px; font-size: 12px;
+    }
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    tr.row-human { background: rgba(244, 63, 94, 0.08); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid transparent; }
+    .b-human { background: rgba(244, 63, 94, .16); color: var(--red); border-color: rgba(244, 63, 94, .45); }
+    .b-fuerte { background: rgba(245, 158, 11, .15); color: var(--amber); border-color: rgba(245, 158, 11, .35); }
+    .b-oferta { background: rgba(56, 189, 248, .15); color: var(--blue); border-color: rgba(56, 189, 248, .35); }
+    .b-ok { background: rgba(16, 185, 129, .15); color: var(--green); }
+    .price-now { font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; }
+    .price-ref { color: var(--muted); text-decoration: line-through; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .btn {
+      display: inline-block; padding: 6px 11px; border-radius: 7px; text-decoration: none;
+      font-weight: 600; font-size: 12px; background: var(--panel-2); color: var(--blue); border: 1px solid var(--border);
+    }
+    .btn:hover { border-color: var(--blue); }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
+    }
+    .pill.active { color: var(--text); border-color: var(--blue); background: var(--panel-2); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .hidden { display: none; }
+    .empty { padding: 36px; text-align: center; color: var(--muted); font-size: 13px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--muted); padding: 10px 18px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.015); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <h1>ProGlitch</h1>
+        <small id="meta-line">Cargando datos en vivo...</small>
+      </div>
+    </div>
+    <nav>
+      <button class="active" data-tab="radar">Radar (&ge;50%)</button>
+      <button data-tab="catalog">Apple · Joyas · Electro · Motos</button>
+      <button data-tab="health">Salud de Tiendas</button>
+      <button data-tab="flights">Vuelos MEX/NLU/TLC</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="kpis">
+      <div class="kpi"><div class="label">SKUs Reales Monitoreados</div><div class="val" id="k-skus">—</div><div class="sub" id="k-stores">—</div></div>
+      <div class="kpi"><div class="label">Oportunidades &ge;50%</div><div class="val" style="color:var(--amber)" id="k-deals">—</div><div class="sub">Filtradas sin accesorios</div></div>
+      <div class="kpi"><div class="label">Posibles Errores Humanos</div><div class="val" style="color:var(--red)" id="k-human">—</div><div class="sub">Decimal · Dígito · USD→MXN</div></div>
+      <div class="kpi"><div class="label">Vuelos MEX / NLU / TLC</div><div class="val" id="k-flights">—</div><div class="sub">Solo salidas Valle de MX</div></div>
+    </section>
+
+    <section id="tab-radar" class="card">
+      <div class="card-head">
+        <div>
+          <strong>Radar en Vivo — Oportunidades &amp; Posibles Errores Humanos</strong>
+        </div>
+        <div class="controls">
+          <input id="q-search" type="search" placeholder="Buscar producto o tienda..." />
+          <select id="q-tier">
+            <option value="">Todos los niveles</option>
+            <option value="error_humano">🔴 Error Humano</option>
+            <option value="remate_fuerte">🟠 Remate &ge;65%</option>
+            <option value="oferta_50">🔵 Oferta 50%–64%</option>
+          </select>
+          <select id="q-cat"><option value="">Todas las categorías</option></select>
+        </div>
+      </div>
+      <div class="legend">
+        <span><span class="badge b-human">Error Humano</span> Punto decimal recorrido, dígito inicial faltante, USD sin convertir o desplome histórico</span>
+        <span><span class="badge b-fuerte">Remate &ge;65%</span> Liquidación agresiva</span>
+        <span><span class="badge b-oferta">Oferta 50%–64%</span> Descuento fuerte</span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Tienda / Cat</th><th>Producto</th><th>Clasificación</th><th>Actual</th><th>Referencia</th><th>Acción</th></tr></thead>
+          <tbody id="radar-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-catalog" class="card hidden">
+      <div class="card-head">
+        <strong>Catálogo High-Ticket Monitoreado en Vivo</strong>
+        <div class="pills" id="cat-pills">
+          <button class="pill active" data-c="apple">Apple</button>
+          <button class="pill" data-c="joyas">Joyería &amp; Oro</button>
+          <button class="pill" data-c="relojes">Relojería</button>
+          <button class="pill" data-c="electro">Electrodomésticos</button>
+          <button class="pill" data-c="celulares">Celulares</button>
+          <button class="pill" data-c="motos">Motocicletas</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Tienda</th><th>Categoría</th><th>Producto</th><th>Precio</th><th>Enlace</th></tr></thead>
+          <tbody id="catalog-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-health" class="card hidden">
+      <div class="card-head">
+        <strong>Salud de Tiendas (store_health)</strong>
+        <span class="mono" id="h-summary"></span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Estado</th><th>Tienda</th><th>Plataforma</th><th>HTTP</th><th>Items</th><th>Latencia</th></tr></thead>
+          <tbody id="health-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-flights" class="card hidden">
+      <div class="card-head">
+        <strong>Error Fares saliendo de AICM (MEX), AIFA (NLU) o Toluca (TLC)</strong>
+        <span class="mono">RSS en vivo cada 15 min</span>
+      </div>
+      <div id="flights-body"></div>
+    </section>
+  </main>
+
+  <script>
+    let DATA = null;
+    const mxn = v => v == null ? '—' : new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(v);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    async function boot() {
+      const resp = await fetch('./data.json?t=' + Date.now());
+      DATA = await resp.json();
+
+      document.getElementById('meta-line').textContent =
+        `${DATA.stores_ok}/${DATA.stores_total} tiendas en verde · Actualizado UTC: ${DATA.generated_at_utc}`;
+      document.getElementById('k-skus').textContent = (DATA.counts.products || 0).toLocaleString('es-MX');
+      document.getElementById('k-stores').textContent = `${DATA.stores_ok} / ${DATA.stores_total} tiendas activas`;
+      document.getElementById('k-deals').textContent = (DATA.deals || []).length;
+      document.getElementById('k-human').textContent = (DATA.deals || []).filter(d => d.tier === 'error_humano').length;
+      document.getElementById('k-flights').textContent = (DATA.flights || []).length;
+
+      const catSelect = document.getElementById('q-cat');
+      const cats = [...new Set((DATA.deals || []).map(d => d.category))].sort();
+      cats.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c; opt.textContent = c;
+        catSelect.appendChild(opt);
+      });
+
+      renderRadar();
+      renderCatalog('apple');
+      renderHealth();
+      renderFlights();
+    }
+
+    function renderRadar() {
+      const q = document.getElementById('q-search').value.toLowerCase();
+      const tier = document.getElementById('q-tier').value;
+      const cat = document.getElementById('q-cat').value;
+      const rows = (DATA.deals || []).filter(d =>
+        (!tier || d.tier === tier) &&
+        (!cat || d.category === cat) &&
+        (!q || d.title.toLowerCase().includes(q) || d.store.toLowerCase().includes(q) || d.category.toLowerCase().includes(q))
+      );
+      document.getElementById('radar-body').innerHTML = rows.map(d => {
+        const bCls = d.tier === 'error_humano' ? 'b-human' : (d.tier === 'remate_fuerte' ? 'b-fuerte' : 'b-oferta');
+        const rCls = d.tier === 'error_humano' ? 'row-human' : '';
+        return `<tr class="${rCls}">
+          <td><strong>${esc(d.store)}</strong><div class="mono" style="color:var(--muted)">${esc(d.category)}</div></td>
+          <td>${esc(d.title)}</td>
+          <td><span class="badge ${bCls}">${esc(d.signal)}</span></td>
+          <td class="price-now">${mxn(d.detected_price)}</td>
+          <td class="price-ref">${mxn(d.reference_price)}</td>
+          <td><a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Comprar</a></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="empty">Sin coincidencias con los filtros actuales.</td></tr>';
+    }
+
+    function renderCatalog(key) {
+      const list = (DATA.catalog && DATA.catalog[key]) || [];
+      document.getElementById('catalog-body').innerHTML = list.map(p => `<tr>
+        <td><strong>${esc(p.store)}</strong></td>
+        <td class="mono" style="color:var(--muted)">${esc(p.category)}</td>
+        <td>${esc(p.title)}</td>
+        <td class="price-now">${mxn(p.current_price)}</td>
+        <td><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">Abrir</a></td>
+      </tr>`).join('') || '<tr><td colspan="5" class="empty">Sin productos en esta categoría.</td></tr>';
+    }
+
+    function renderHealth() {
+      document.getElementById('h-summary').textContent = `${DATA.stores_ok}/${DATA.stores_total} activas`;
+      document.getElementById('health-body').innerHTML = (DATA.health || []).map(h => `<tr>
+        <td><span class="badge ${h.ok ? 'b-ok' : 'b-human'}">${h.ok ? 'OK' : 'FAIL'}</span></td>
+        <td><strong>${esc(h.store)}</strong></td>
+        <td class="mono" style="color:var(--muted)">${esc(h.platform)}</td>
+        <td class="mono">${esc(h.http_status)}</td>
+        <td class="mono">${esc(h.items)}</td>
+        <td class="mono" style="color:var(--muted)">${esc(h.ms)} ms</td>
+      </tr>`).join('');
+    }
+
+    function renderFlights() {
+      const el = document.getElementById('flights-body');
+      const list = DATA.flights || [];
+      if (!list.length) {
+        el.innerHTML = '<div class="empty">Sin Error Fares activos saliendo de AICM (MEX), AIFA (NLU) o Toluca (TLC) en el último escaneo. Se actualiza automáticamente cada 15 minutos.</div>';
+        return;
+      }
+      el.innerHTML = '<table><thead><tr><th>Fuente</th><th>Salida</th><th>Tarifa</th><th>Acción</th></tr></thead><tbody>' +
+        list.map(f => `<tr>
+          <td class="mono">${esc(f.source)}</td>
+          <td class="mono">${esc(f.origin_airports)}</td>
+          <td><strong>${esc(f.title)}</strong></td>
+          <td><a class="btn" href="${esc(f.url)}" target="_blank" rel="noopener">Ver vuelo</a></td>
+        </tr>`).join('') + '</tbody></table>';
+    }
+
+    document.querySelectorAll('nav button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['radar','catalog','health','flights'].forEach(t => {
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab);
+        });
+      });
+    });
+
+    document.querySelectorAll('#cat-pills .pill').forEach(p => {
+      p.addEventListener('click', () => {
+        document.querySelectorAll('#cat-pills .pill').forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        renderCatalog(p.dataset.c);
+      });
+    });
+
+    ['q-search','q-tier','q-cat'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderRadar);
+      document.getElementById(id).addEventListener('change', renderRadar);
+    });
+
+    boot();
+  </script>
+</body>
+</html>
