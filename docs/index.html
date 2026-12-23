@@ -3,492 +3,535 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ProGlitch — Terminal de Glitches &amp; Tarifas MX</title>
-  <meta name="description" content="Terminal minimalista en vivo de errores de precio, arbitraje entre tiendas de México y tarifas aéreas hacia cualquier aeropuerto de Europa y Sudamérica." />
+  <title>ProGlitch — Liquid Glass Trading Terminal MX</title>
+  <meta name="description" content="Terminal en vivo de errores de precio, arbitraje entre 81 tiendas de México, radar de Amazon/Mercado Libre/Liverpool y vuelos hacia Europa y Sudamérica." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      /* Modular geometric spacing (8px base) & concentric radii */
-      --r-outer: 24px;
-      --r-mid: 16px;
-      --r-inner: 10px;
+      /* Strict geometric proportions (8pt system + concentric radii) */
+      --r-xl: 28px;
+      --r-lg: 20px;
+      --r-md: 14px;
+      --r-sm: 10px;
       --r-pill: 999px;
 
-      /* iOS 26 Obsidian / Titanium Liquid Glass palette */
-      --bg: #050608;
-      --glass-1: rgba(255, 255, 255, 0.045);
-      --glass-2: rgba(255, 255, 255, 0.075);
-      --glass-hover: rgba(255, 255, 255, 0.09);
-      --stroke: rgba(255, 255, 255, 0.09);
-      --stroke-hi: rgba(255, 255, 255, 0.18);
-      --spec: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      /* True iOS 26 Liquid Glass optical tokens */
+      --bg-base: #060913;
+      --glass-fill: linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.045) 48%, rgba(255, 255, 255, 0.085) 100%);
+      --glass-pill: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
+      --glass-active: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.13) 100%);
+      --glass-border: rgba(255, 255, 255, 0.18);
+      --glass-border-soft: rgba(255, 255, 255, 0.10);
+      --glass-spec: inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+      --glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 4px 16px rgba(0, 0, 0, 0.25);
 
-      /* Text hierarchy */
-      --t1: #F5F7FA;
-      --t2: rgba(245, 247, 250, 0.64);
-      --t3: rgba(245, 247, 250, 0.38);
+      /* Text */
+      --t1: rgba(255, 255, 255, 0.96);
+      --t2: rgba(255, 255, 255, 0.68);
+      --t3: rgba(255, 255, 255, 0.42);
 
-      /* Trading semantic signals (Bitcoin / Exchange precision) */
-      --up: #00D084;
-      --up-bg: rgba(0, 208, 132, 0.12);
-      --alert: #FF453A;
-      --alert-bg: rgba(255, 69, 58, 0.14);
-      --warn: #FF9F0A;
-      --warn-bg: rgba(255, 159, 10, 0.13);
-      --ice: #E5EAF0;
+      /* Exchange trading signals */
+      --green: #30D158;
+      --green-glass: rgba(48, 209, 88, 0.18);
+      --red: #FF453A;
+      --red-glass: rgba(255, 69, 58, 0.20);
+      --amber: #FFD60A;
+      --amber-glass: rgba(255, 214, 10, 0.18);
+      --blue: #64D2FF;
+      --blue-glass: rgba(100, 210, 255, 0.18);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
       min-height: 100%;
-      background-color: var(--bg);
+      background: var(--bg-base);
       color: var(--t1);
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
       font-size: 14px;
       line-height: 1.4;
       -webkit-font-smoothing: antialiased;
-      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      overflow-x: hidden;
     }
 
-    /* Subtle ambient titanium light field behind Liquid Glass panels */
-    body::before {
-      content: "";
+    /* Living optical canvas behind the glass so blur/refraction looks genuinely like iOS 26 */
+    .optical-canvas {
       position: fixed;
       inset: 0;
-      pointer-events: none;
       z-index: 0;
-      background:
-        radial-gradient(60% 45% at 18% 0%, rgba(210, 224, 242, 0.09) 0%, transparent 65%),
-        radial-gradient(50% 40% at 88% 12%, rgba(0, 208, 132, 0.055) 0%, transparent 60%),
-        radial-gradient(55% 45% at 50% 100%, rgba(180, 195, 215, 0.05) 0%, transparent 65%);
+      pointer-events: none;
+      overflow: hidden;
+      background: radial-gradient(120% 90% at 50% 0%, #0E1B36 0%, #070B16 55%, #04060D 100%);
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.62;
+      animation: drift 22s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    .orb-1 {
+      width: 580px; height: 580px;
+      top: -160px; left: -120px;
+      background: radial-gradient(circle, #1E6BFF 0%, #0B3A8A 55%, transparent 75%);
+    }
+    .orb-2 {
+      width: 520px; height: 520px;
+      top: 10%; right: -140px;
+      background: radial-gradient(circle, #00C7BE 0%, #095C6E 55%, transparent 75%);
+      animation-duration: 28s;
+      animation-delay: -6s;
+    }
+    .orb-3 {
+      width: 480px; height: 480px;
+      bottom: -140px; left: 28%;
+      background: radial-gradient(circle, #1F8A5B 0%, #0D3D38 55%, transparent 75%);
+      animation-duration: 25s;
+      animation-delay: -11s;
+    }
+    @keyframes drift {
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(42px, 28px, 0) scale(1.08); }
     }
 
     a { color: inherit; text-decoration: none; }
 
-    .shell {
+    .app {
       position: relative;
       z-index: 1;
-      max-width: 1320px;
+      max-width: 1344px;
       margin: 0 auto;
-      padding: 24px 20px 72px;
+      padding: 24px 20px 80px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 20px;
     }
 
-    /* Liquid Glass surface primitive */
-    .glass {
-      background: var(--glass-1);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
-      border: 1px solid var(--stroke);
-      box-shadow: var(--spec), 0 18px 40px rgba(0, 0, 0, 0.42);
-      border-radius: var(--r-outer);
+    /* Core Liquid Glass lens */
+    .lg-card {
+      background: var(--glass-fill);
+      backdrop-filter: blur(42px) saturate(215%) brightness(1.06);
+      -webkit-backdrop-filter: blur(42px) saturate(215%) brightness(1.06);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-spec), var(--glass-shadow);
+      border-radius: var(--r-xl);
     }
 
-    /* Top floating navigation + live exchange strip */
-    .topbar {
+    /* Floating iOS 26 Dock Header */
+    .dock {
       padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
+      border-radius: var(--r-pill);
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 12px;
+      padding-left: 4px;
     }
-    .logo-mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 11px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.04));
-      border: 1px solid var(--stroke-hi);
-      box-shadow: var(--spec);
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--glass-active);
+      border: 1px solid rgba(255,255,255,0.35);
+      box-shadow: var(--glass-spec);
       display: grid;
       place-items: center;
       font-family: 'JetBrains Mono', monospace;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       letter-spacing: -0.04em;
     }
-    .brand-name {
+    .brand-title {
       font-size: 17px;
       font-weight: 700;
-      letter-spacing: -0.025em;
+      letter-spacing: -0.03em;
     }
-    .brand-tag {
+    .brand-sub {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--t3);
-      margin-top: 1px;
+      letter-spacing: 0.03em;
     }
 
-    /* Segmented iOS 26 Liquid Glass navigation */
-    .nav-seg {
+    .nav-rail {
       display: flex;
       gap: 4px;
       padding: 4px;
       border-radius: var(--r-pill);
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--stroke);
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid var(--glass-border-soft);
       overflow-x: auto;
     }
-    .nav-btn {
+    .nav-item {
       background: transparent;
       border: 1px solid transparent;
       color: var(--t2);
       font-family: inherit;
       font-size: 13px;
       font-weight: 500;
-      padding: 7px 14px;
+      padding: 8px 16px;
       border-radius: var(--r-pill);
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.18s ease;
-      display: flex;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
     }
-    .nav-btn:hover { color: var(--t1); }
-    .nav-btn.active {
-      background: rgba(255, 255, 255, 0.13);
-      border-color: var(--stroke-hi);
-      box-shadow: var(--spec);
-      color: var(--t1);
+    .nav-item:hover { color: var(--t1); background: rgba(255,255,255,0.06); }
+    .nav-item.active {
+      background: var(--glass-active);
+      border-color: rgba(255,255,255,0.32);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 6px 18px rgba(0,0,0,0.28);
+      color: #fff;
       font-weight: 600;
     }
-    .nav-cnt {
+    .nav-badge {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      color: var(--t3);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: var(--r-pill);
+      background: rgba(255,255,255,0.10);
+      color: var(--t2);
     }
-    .nav-btn.active .nav-cnt { color: var(--t2); }
+    .nav-item.active .nav-badge { background: rgba(255,255,255,0.22); color: #fff; }
 
-    .live-stamp {
+    .clock {
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
       color: var(--t3);
+      padding-right: 8px;
       text-align: right;
     }
-    .live-stamp strong { color: var(--up); font-weight: 600; }
+    .clock strong { color: var(--green); }
 
-    /* Proportionate 4-column trading KPI strip (golden balance) */
-    .kpi-strip {
+    /* Proportionate 4-tile KPI glass grid */
+    .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 1px;
-      overflow: hidden;
-      background: var(--stroke);
-      border-radius: var(--r-outer);
-      border: 1px solid var(--stroke);
-      box-shadow: var(--spec), 0 14px 34px rgba(0, 0, 0, 0.36);
+      gap: 14px;
     }
-    .kpi-cell {
-      background: rgba(14, 16, 21, 0.72);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      padding: 18px 20px;
+    .kpi-tile {
+      padding: 20px 22px;
+      border-radius: var(--r-lg);
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
     }
-    .kpi-label {
+    .kpi-tile:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,0.28);
+    }
+    .kpi-top {
       font-size: 11px;
-      font-weight: 500;
-      color: var(--t3);
-      letter-spacing: 0.03em;
+      font-weight: 600;
       text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--t3);
     }
-    .kpi-val {
+    .kpi-num {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 26px;
+      font-size: 30px;
       font-weight: 700;
-      letter-spacing: -0.03em;
+      letter-spacing: -0.04em;
       font-variant-numeric: tabular-nums;
+      line-height: 1.05;
     }
-    .kpi-val.alert { color: var(--alert); }
-    .kpi-val.up { color: var(--up); }
-    .kpi-sub {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
+    .kpi-num.red { color: var(--red); }
+    .kpi-num.green { color: var(--green); }
+    .kpi-num.blue { color: var(--blue); }
+    .kpi-foot {
+      font-size: 12px;
       color: var(--t2);
     }
 
-    /* Unified filter & search bar */
+    /* Glass Filter Toolbar — ZERO ugly native select chrome */
     .toolbar {
       padding: 12px 16px;
+      border-radius: var(--r-lg);
       display: flex;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
     }
-    .filter-pills {
+    .seg {
       display: flex;
-      gap: 4px;
+      gap: 3px;
       padding: 3px;
       border-radius: var(--r-pill);
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid var(--stroke);
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--glass-border-soft);
     }
-    .pill {
+    .seg-btn {
       background: transparent;
       border: 1px solid transparent;
       color: var(--t2);
       font-family: inherit;
       font-size: 12px;
       font-weight: 500;
-      padding: 6px 12px;
+      padding: 6px 13px;
       border-radius: var(--r-pill);
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.16s ease;
     }
-    .pill:hover { color: var(--t1); }
-    .pill.active {
-      background: rgba(255, 255, 255, 0.14);
-      border-color: var(--stroke-hi);
-      color: var(--t1);
-    }
-    .pill.active-alert { background: var(--alert-bg); border-color: rgba(255,69,58,0.35); color: var(--alert); }
-    .pill.active-warn { background: var(--warn-bg); border-color: rgba(255,159,10,0.35); color: var(--warn); }
-    .pill.active-up { background: var(--up-bg); border-color: rgba(0,208,132,0.35); color: var(--up); }
+    .seg-btn:hover { color: #fff; }
+    .seg-btn.on { background: var(--glass-active); border-color: rgba(255,255,255,0.3); color: #fff; font-weight: 600; }
+    .seg-btn.on-red { background: var(--red-glass); border-color: rgba(255,69,58,0.45); color: #ff8a82; font-weight: 600; }
+    .seg-btn.on-amber { background: var(--amber-glass); border-color: rgba(255,214,10,0.45); color: #ffe566; font-weight: 600; }
+    .seg-btn.on-green { background: var(--green-glass); border-color: rgba(48,209,88,0.45); color: #6ef091; font-weight: 600; }
 
-    .g-input, .g-select {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--stroke);
+    .select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .select-wrap::after {
+      content: "";
+      position: absolute;
+      right: 12px;
+      width: 8px;
+      height: 8px;
+      border-right: 1.5px solid var(--t2);
+      border-bottom: 1.5px solid var(--t2);
+      transform: rotate(45deg) translateY(-2px);
+      pointer-events: none;
+    }
+    .lg-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
       color: var(--t1);
-      border-radius: var(--r-inner);
-      padding: 8px 12px;
+      border-radius: var(--r-pill);
+      padding: 8px 34px 8px 14px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .lg-select:hover, .lg-select:focus {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.34);
+    }
+    .lg-select option { background: #0C1324; color: #fff; }
+
+    .lg-search {
+      flex: 1;
+      min-width: 210px;
+      max-width: 340px;
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid var(--glass-border-soft);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.35);
+      color: var(--t1);
+      border-radius: var(--r-pill);
+      padding: 8px 16px;
       font-family: inherit;
       font-size: 13px;
       outline: none;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      transition: border-color 0.16s ease, background 0.16s ease;
     }
-    .g-select option, .g-select optgroup { background: #101216; color: var(--t1); }
-    .g-input { flex: 1; min-width: 220px; max-width: 340px; }
-    .g-input:focus, .g-select:focus {
-      border-color: var(--stroke-hi);
-      background: rgba(255, 255, 255, 0.08);
+    .lg-search::placeholder { color: var(--t3); }
+    .lg-search:focus {
+      border-color: rgba(255,255,255,0.34);
+      background: rgba(255,255,255,0.08);
     }
-    .meta-count {
+
+    .row-count {
       margin-left: auto;
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
       color: var(--t3);
     }
 
-    /* Homogenized Bitcoin-style Trading List */
-    .list-panel { overflow: hidden; }
-    .list-scroll { overflow-x: auto; }
-    table.trade-list {
+    /* Trading List (Bitcoin Exchange / Apple Stocks iOS 26 style) */
+    .sheet { overflow: hidden; }
+    .sheet-scroll { overflow-x: auto; }
+    table.ledger {
       width: 100%;
       border-collapse: collapse;
       font-variant-numeric: tabular-nums;
     }
-    .trade-list thead th {
+    .ledger thead th {
       text-align: left;
-      padding: 12px 16px;
+      padding: 13px 16px;
       font-family: 'JetBrains Mono', monospace;
       font-size: 10px;
       font-weight: 600;
-      letter-spacing: 0.07em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--t3);
-      border-bottom: 1px solid var(--stroke);
+      border-bottom: 1px solid var(--glass-border-soft);
+      background: rgba(255, 255, 255, 0.03);
       white-space: nowrap;
-      background: rgba(255, 255, 255, 0.02);
     }
-    .trade-list tbody tr {
-      border-bottom: 1px solid rgba(255, 255, 255, 0.055);
-      transition: background-color 0.14s ease;
+    .ledger tbody tr {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      transition: background 0.16s ease;
     }
-    .trade-list tbody tr:last-child { border-bottom: none; }
-    .trade-list tbody tr:hover { background: var(--glass-hover); }
+    .ledger tbody tr:last-child { border-bottom: none; }
+    .ledger tbody tr:hover { background: rgba(255, 255, 255, 0.075); }
+    .ledger td { padding: 13px 16px; vertical-align: middle; }
 
-    .trade-list td {
-      padding: 12px 16px;
-      vertical-align: middle;
-    }
-    .col-rank {
-      width: 44px;
+    .idx {
+      width: 42px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--t3);
     }
-    .asset-cell {
+    .asset {
       display: flex;
       align-items: center;
       gap: 12px;
-      min-width: 280px;
-      max-width: 460px;
+      min-width: 270px;
+      max-width: 430px;
     }
-    .asset-img {
-      width: 42px;
-      height: 42px;
+    .thumb-lens {
+      width: 44px;
+      height: 44px;
       flex-shrink: 0;
-      border-radius: 11px;
-      object-fit: contain;
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid var(--stroke);
-      padding: 3px;
-    }
-    .asset-img-ph {
-      width: 42px;
-      height: 42px;
-      flex-shrink: 0;
-      border-radius: 11px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--stroke);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.3);
+      overflow: hidden;
       display: grid;
       place-items: center;
+    }
+    .thumb-lens img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .thumb-lens span {
       font-family: 'JetBrains Mono', monospace;
       font-size: 10px;
-      color: var(--t3);
+      color: var(--t2);
       text-transform: uppercase;
     }
-    .asset-title {
+    .a-name {
       font-size: 13.5px;
       font-weight: 600;
       color: var(--t1);
-      line-height: 1.3;
+      line-height: 1.28;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .asset-sub {
+    .a-meta {
       margin-top: 3px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--t3);
       display: flex;
-      gap: 8px;
+      gap: 7px;
       align-items: center;
-      flex-wrap: wrap;
     }
-    .asset-sub .st { color: var(--t2); font-weight: 500; }
+    .a-meta b { color: var(--t2); font-weight: 500; }
 
-    .sig {
+    /* Glass Pill Badges */
+    .chip {
       display: inline-flex;
       align-items: center;
       padding: 4px 10px;
       border-radius: var(--r-pill);
       font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
       white-space: nowrap;
       border: 1px solid transparent;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
     }
-    .sig.error { background: var(--alert-bg); color: var(--alert); border-color: rgba(255,69,58,0.28); }
-    .sig.remate { background: var(--warn-bg); color: var(--warn); border-color: rgba(255,159,10,0.28); }
-    .sig.oferta { background: var(--up-bg); color: var(--up); border-color: rgba(0,208,132,0.25); }
+    .chip.red { background: var(--red-glass); color: #FF8A82; border-color: rgba(255,69,58,0.38); }
+    .chip.amber { background: var(--amber-glass); color: #FFE566; border-color: rgba(255,214,10,0.34); }
+    .chip.green { background: var(--green-glass); color: #6EF091; border-color: rgba(48,209,88,0.34); }
+    .chip.blue { background: var(--blue-glass); color: #9AE6FF; border-color: rgba(100,210,255,0.34); }
 
-    .num {
-      text-align: right;
-      font-family: 'JetBrains Mono', monospace;
-      white-space: nowrap;
-    }
-    .price-now { font-size: 14.5px; font-weight: 700; color: var(--t1); }
-    .price-ref { font-size: 12px; color: var(--t3); text-decoration: line-through; }
-    .delta-chip {
-      display: inline-block;
-      padding: 4px 8px;
-      border-radius: 8px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      font-weight: 700;
-    }
-    .delta-chip.alert { background: var(--alert-bg); color: var(--alert); }
-    .delta-chip.warn { background: var(--warn-bg); color: var(--warn); }
-    .delta-chip.up { background: var(--up-bg); color: var(--up); }
-    .save-val { font-size: 12.5px; color: var(--up); font-weight: 600; }
+    /* Sparkline SVG column */
+    .spark-col { width: 84px; }
+    .spark-svg { display: block; width: 76px; height: 24px; }
 
-    .act-btn {
+    .num { text-align: right; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+    .p-now { font-size: 14.5px; font-weight: 700; color: #fff; }
+    .p-old { font-size: 11.5px; color: var(--t3); text-decoration: line-through; display: block; margin-top: 1px; }
+    .p-save { font-size: 12px; color: var(--green); font-weight: 600; }
+
+    /* Dual 1-click action buttons */
+    .act-group {
+      display: inline-flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+    .btn-glass {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 7px 13px;
-      border-radius: var(--r-inner);
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--stroke-hi);
-      box-shadow: var(--spec);
-      color: var(--t1);
-      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: var(--r-pill);
+      background: var(--glass-pill);
+      border: 1px solid rgba(255,255,255,0.22);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.34);
+      color: #fff;
+      font-size: 11.5px;
       font-weight: 600;
       white-space: nowrap;
-      transition: background 0.15s ease, transform 0.12s ease;
+      cursor: pointer;
+      transition: all 0.16s ease;
     }
-    .act-btn:hover {
-      background: rgba(255, 255, 255, 0.16);
+    .btn-glass:hover {
+      background: var(--glass-active);
       transform: translateY(-1px);
     }
+    .btn-cart {
+      background: var(--green-glass);
+      border-color: rgba(48,209,88,0.45);
+      color: #7DF59C;
+    }
+    .btn-cart:hover { background: rgba(48,209,88,0.30); }
 
-    /* Flights Explorer Glass Module */
-    .flight-box {
-      padding: 20px;
+    /* Flights Explorer Glass Deck */
+    .flight-deck {
+      padding: 22px 24px;
       display: flex;
       flex-direction: column;
       gap: 16px;
     }
-    .flight-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .flight-head h2 {
-      font-size: 19px;
+    .flight-deck h2 {
+      font-size: 20px;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.03em;
     }
-    .flight-head p {
-      font-size: 13px;
+    .flight-deck p {
       color: var(--t2);
+      font-size: 13px;
       margin-top: 4px;
-      max-width: 660px;
+      max-width: 720px;
     }
-    .flight-controls {
-      display: grid;
-      grid-template-columns: 240px 1fr;
-      gap: 12px;
-      align-items: center;
-    }
-    .flight-actions {
+    .flight-bar {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
-    }
-    .f-btn {
-      padding: 9px 14px;
-      border-radius: var(--r-inner);
-      background: rgba(255, 255, 255, 0.11);
-      border: 1px solid var(--stroke-hi);
-      box-shadow: var(--spec);
-      color: var(--t1);
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .f-btn:hover { background: rgba(255, 255, 255, 0.18); }
-    .f-btn.primary {
-      background: var(--up-bg);
-      border-color: rgba(0, 208, 132, 0.4);
-      color: var(--up);
+      align-items: center;
     }
 
     .panel { display: none; flex-direction: column; gap: 16px; }
     .panel.active { display: flex; }
 
-    .empty-state {
-      padding: 40px 20px;
+    .empty {
+      padding: 44px 20px;
       text-align: center;
       color: var(--t2);
       font-size: 13px;
@@ -497,146 +540,190 @@
     footer {
       text-align: center;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--t3);
-      padding-top: 8px;
+      letter-spacing: 0.04em;
     }
 
-    @media (max-width: 860px) {
-      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
-      .flight-controls { grid-template-columns: 1fr; }
-      .shell { padding: 14px 12px 56px; }
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .dock { border-radius: var(--r-xl); }
+      .app { padding: 14px 12px 56px; }
     }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <!-- Top Liquid Glass Navigation -->
-    <header class="glass topbar">
+  <div class="optical-canvas" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app">
+    <!-- Floating iOS 26 Liquid Glass Dock -->
+    <header class="lg-card dock">
       <div class="brand">
-        <div class="logo-mark">PG</div>
+        <div class="brand-icon">PG</div>
         <div>
-          <div class="brand-name">ProGlitch</div>
-          <div class="brand-tag">MX LIVE TERMINAL · TIER 1 5M · TIER 2 15M</div>
+          <div class="brand-title">ProGlitch</div>
+          <div class="brand-sub">MX LIVE EXCHANGE · TIER 1 5M · TIER 2 15M</div>
         </div>
       </div>
 
-      <nav class="nav-seg" aria-label="Navegación principal">
-        <button class="nav-btn active" data-tab="radar" type="button">Mercado <span class="nav-cnt" id="c-radar">—</span></button>
-        <button class="nav-btn" data-tab="flights" type="button">Vuelos EU / SA <span class="nav-cnt" id="c-flights">—</span></button>
-        <button class="nav-btn" data-tab="catalog" type="button">Verticales</button>
-        <button class="nav-btn" data-tab="health" type="button">Tiendas <span class="nav-cnt" id="c-health">—</span></button>
+      <nav class="nav-rail" aria-label="Navegación principal">
+        <button class="nav-item active" data-tab="radar" type="button">Mercado <span class="nav-badge" id="b-radar">—</span></button>
+        <button class="nav-item" data-tab="community" type="button">Amazon / ML / Liverpool <span class="nav-badge" id="b-comm">—</span></button>
+        <button class="nav-item" data-tab="flights" type="button">Vuelos EU / SA <span class="nav-badge" id="b-flights">—</span></button>
+        <button class="nav-item" data-tab="catalog" type="button">Verticales</button>
+        <button class="nav-item" data-tab="health" type="button">Tiendas <span class="nav-badge" id="b-health">—</span></button>
       </nav>
 
-      <div class="live-stamp">
+      <div class="clock">
         <div><strong>LIVE</strong> · 0% MOCKS</div>
         <div id="stampUtc">—</div>
       </div>
     </header>
 
-    <!-- Proportionate 4-KPI Trading Strip -->
-    <section class="kpi-strip" aria-label="Métricas del mercado">
-      <div class="kpi-cell">
-        <span class="kpi-label">Error Humano / Arbitraje</span>
-        <span class="kpi-val alert" id="k-errors">—</span>
-        <span class="kpi-sub">Anomalías prioritarias</span>
+    <!-- 4-Tile Liquid Glass KPI Strip -->
+    <section class="kpi-grid" aria-label="Indicadores en vivo">
+      <div class="lg-card kpi-tile">
+        <span class="kpi-top">Error Humano / Arbitraje</span>
+        <span class="kpi-num red" id="k-errors">—</span>
+        <span class="kpi-foot">Anomalías verificadas</span>
       </div>
-      <div class="kpi-cell">
-        <span class="kpi-label">Oportunidades ≥50%</span>
-        <span class="kpi-val" id="k-deals">—</span>
-        <span class="kpi-sub">Con stock verificado</span>
+      <div class="lg-card kpi-tile">
+        <span class="kpi-top">Radar Amazon · ML · Retail</span>
+        <span class="kpi-num blue" id="k-comm">—</span>
+        <span class="kpi-foot">Ofertas en vivo comunidad</span>
       </div>
-      <div class="kpi-cell">
-        <span class="kpi-label">Tiendas Conectadas</span>
-        <span class="kpi-val up" id="k-stores">—</span>
-        <span class="kpi-sub">APIs públicas activas</span>
+      <div class="lg-card kpi-tile">
+        <span class="kpi-top">Tiendas API Activas</span>
+        <span class="kpi-num green" id="k-stores">—</span>
+        <span class="kpi-foot">1-Clic al carrito habilitado</span>
       </div>
-      <div class="kpi-cell">
-        <span class="kpi-label">SKUs Monitoreados</span>
-        <span class="kpi-val" id="k-skus">—</span>
-        <span class="kpi-sub">Histórico persistente</span>
+      <div class="lg-card kpi-tile">
+        <span class="kpi-top">SKUs en Histórico</span>
+        <span class="kpi-num" id="k-skus">—</span>
+        <span class="kpi-foot">Memoria persistente $0</span>
       </div>
     </section>
 
-    <!-- TAB 1: MERCADO / LISTA DE TRADING -->
+    <!-- TAB 1: MERCADO 81 TIENDAS -->
     <section id="panel-radar" class="panel active">
-      <div class="glass toolbar">
-        <div class="filter-pills" id="tierPills">
-          <button class="pill active" data-tier="all" type="button">Todo</button>
-          <button class="pill" data-tier="error_humano" type="button">Error / Arbitraje</button>
-          <button class="pill" data-tier="remate_fuerte" type="button">Remate ≥65%</button>
-          <button class="pill" data-tier="oferta_50" type="button">Oferta ≥50%</button>
+      <div class="lg-card toolbar">
+        <div class="seg" id="tierPills">
+          <button class="seg-btn on" data-tier="all" type="button">Todo</button>
+          <button class="seg-btn" data-tier="error_humano" type="button">Error / Arbitraje</button>
+          <button class="seg-btn" data-tier="remate_fuerte" type="button">Remate ≥65%</button>
+          <button class="seg-btn" data-tier="oferta_50" type="button">Oferta ≥50%</button>
         </div>
-        <select class="g-select" id="catFilter" aria-label="Categoría">
-          <option value="all">Todas las categorías</option>
-        </select>
-        <select class="g-select" id="sortBy" aria-label="Orden">
-          <option value="priority">Prioridad (Glitches)</option>
-          <option value="savings">Mayor ahorro MXN</option>
-          <option value="discount">Mayor % caída</option>
-          <option value="price_asc">Menor precio</option>
-        </select>
-        <input class="g-input" id="searchInput" type="search" placeholder="Filtrar ticker, modelo o tienda..." />
-        <span class="meta-count" id="resultsMeta">—</span>
+
+        <div class="select-wrap">
+          <select class="lg-select" id="catFilter" aria-label="Categoría">
+            <option value="all">Todas las categorías</option>
+          </select>
+        </div>
+
+        <div class="select-wrap">
+          <select class="lg-select" id="sortBy" aria-label="Ordenar por">
+            <option value="priority">Prioridad (Glitches)</option>
+            <option value="savings">Mayor ahorro MXN</option>
+            <option value="discount">Mayor % caída</option>
+            <option value="price_asc">Precio más bajo</option>
+          </select>
+        </div>
+
+        <input class="lg-search" id="searchInput" type="search" placeholder="Buscar modelo, marca o tienda..." />
+        <span class="row-count" id="resultsMeta">—</span>
       </div>
 
-      <div class="glass list-panel">
-        <div class="list-scroll">
-          <table class="trade-list">
+      <div class="lg-card sheet">
+        <div class="sheet-scroll">
+          <table class="ledger">
             <thead>
               <tr>
                 <th>#</th>
                 <th>Activo / Tienda</th>
                 <th>Señal</th>
+                <th>Caída</th>
                 <th class="num">Precio MXN</th>
-                <th class="num">Ref.</th>
                 <th class="num">Δ %</th>
                 <th class="num">Ahorro</th>
-                <th class="num">Acción</th>
+                <th class="num">Ejecución</th>
               </tr>
             </thead>
             <tbody id="dealsBody">
-              <tr><td colspan="8" class="empty-state">Cargando libro de precios en vivo...</td></tr>
+              <tr><td colspan="8" class="empty">Sincronizando libro de precios...</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: VUELOS MX -> CUALQUIER AEROPUERTO DE EUROPA Y SUDAMÉRICA -->
-    <section id="panel-flights" class="panel">
-      <div class="glass flight-box">
-        <div class="flight-head">
-          <div>
-            <h2>Radar Aéreo · Cualquier Aeropuerto de Europa y Sudamérica</h2>
-            <p>
-              Salidas desde <strong>MEX (AICM)</strong>, <strong>NLU (AIFA)</strong>, <strong>TLC (Toluca)</strong>, <strong>QRO (Querétaro)</strong> y <strong>MID (Mérida)</strong>. Combina feeds en vivo (Vuelax MX, Promodescuentos Viajes, Fly4Free, Travel-Dealz, The Flight Deal) + exploradores abiertos a <strong>todo Europa</strong> y <strong>todo Sudamérica</strong>.
-            </p>
-          </div>
+    <!-- TAB 2: RADAR AMAZON / MERCADO LIBRE / LIVERPOOL / WALMART -->
+    <section id="panel-community" class="panel">
+      <div class="lg-card toolbar">
+        <div class="seg" id="commPills">
+          <button class="seg-btn on" data-comm="all" type="button">Todo Retail MX</button>
+          <button class="seg-btn" data-comm="glitch" type="button">Señales Glitch / Liquidación</button>
+          <button class="seg-btn" data-comm="amazon" type="button">Amazon</button>
+          <button class="seg-btn" data-comm="ml" type="button">Mercado Libre</button>
+          <button class="seg-btn" data-comm="skincare" type="button">Skincare / Belleza</button>
         </div>
-        <div class="flight-controls">
-          <select class="g-select" id="fOrigin" aria-label="Aeropuerto de salida">
-            <option value="MEX">MEX — CDMX (AICM)</option>
-            <option value="NLU">NLU — AIFA</option>
-            <option value="TLC">TLC — Toluca</option>
-            <option value="QRO">QRO — Querétaro</option>
-            <option value="MID">MID — Mérida</option>
-          </select>
-          <div class="flight-actions">
-            <button class="f-btn primary" id="btnEuGF" type="button">Todo Europa · Google Flights ↗</button>
-            <button class="f-btn primary" id="btnSaGF" type="button">Todo Sudamérica · Google Flights ↗</button>
-            <button class="f-btn" id="btnSkyAll" type="button">Skyscanner Cualquier Destino ↗</button>
-            <button class="f-btn" id="btnKayakAll" type="button">Kayak Explore Mapa ↗</button>
+        <input class="lg-search" id="commSearch" type="search" placeholder="Filtrar Amazon, Liverpool, Walmart, Sephora..." />
+        <span class="row-count" id="commMeta">—</span>
+      </div>
+
+      <div class="lg-card sheet">
+        <div class="sheet-scroll">
+          <table class="ledger">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Oferta / Tienda</th>
+                <th>Tipo</th>
+                <th class="num">Precio Detectado</th>
+                <th class="num">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="commBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: VUELOS MX -> CUALQUIER AEROPUERTO EUROPA & SUDAMÉRICA -->
+    <section id="panel-flights" class="panel">
+      <div class="lg-card flight-deck">
+        <div>
+          <h2>Radar Aéreo · Cualquier Aeropuerto de Europa y Sudamérica</h2>
+          <p>
+            Salidas desde <strong>MEX (AICM)</strong>, <strong>NLU (AIFA)</strong>, <strong>TLC (Toluca)</strong>, <strong>QRO (Querétaro)</strong> y <strong>MID (Mérida)</strong>. Feeds en vivo (Vuelax MX, Promodescuentos Viajes, Fly4Free, Travel-Dealz, The Flight Deal) + exploradores abiertos de mes barato.
+          </p>
+        </div>
+        <div class="flight-bar">
+          <div class="select-wrap">
+            <select class="lg-select" id="fOrigin" aria-label="Origen">
+              <option value="MEX">MEX — CDMX (AICM)</option>
+              <option value="NLU">NLU — AIFA</option>
+              <option value="TLC">TLC — Toluca</option>
+              <option value="QRO">QRO — Querétaro</option>
+              <option value="MID">MID — Mérida</option>
+            </select>
           </div>
+          <button class="btn-glass btn-cart" id="btnEuGF" type="button">Todo Europa · Google Flights ↗</button>
+          <button class="btn-glass btn-cart" id="btnSaGF" type="button">Todo Sudamérica · Google Flights ↗</button>
+          <button class="btn-glass" id="btnSkyAll" type="button">Skyscanner Cualquier Destino ↗</button>
+          <button class="btn-glass" id="btnKayakAll" type="button">Kayak Explore Mapa ↗</button>
         </div>
       </div>
 
-      <div class="glass list-panel">
-        <div class="list-scroll">
-          <table class="trade-list">
+      <div class="lg-card sheet">
+        <div class="sheet-scroll">
+          <table class="ledger">
             <thead>
               <tr>
-                <th>Ruta / Región</th>
+                <th>Origen / Región</th>
                 <th>Tarifa detectada en vivo</th>
                 <th>Fuente</th>
                 <th class="num">Acción</th>
@@ -648,21 +735,21 @@
       </div>
     </section>
 
-    <!-- TAB 3: VERTICALES -->
+    <!-- TAB 4: VERTICALES -->
     <section id="panel-catalog" class="panel">
-      <div class="glass toolbar">
-        <div class="filter-pills" id="vertPills">
-          <button class="pill active" data-vert="apple" type="button">Apple</button>
-          <button class="pill" data-vert="electro" type="button">Línea Blanca</button>
-          <button class="pill" data-vert="celulares" type="button">Celulares</button>
-          <button class="pill" data-vert="relojes" type="button">Relojería</button>
-          <button class="pill" data-vert="joyas" type="button">Joyería</button>
-          <button class="pill" data-vert="motos" type="button">Motos &amp; E-Bikes</button>
+      <div class="lg-card toolbar">
+        <div class="seg" id="vertPills">
+          <button class="seg-btn on" data-vert="apple" type="button">Apple</button>
+          <button class="seg-btn" data-vert="electro" type="button">Línea Blanca</button>
+          <button class="seg-btn" data-vert="celulares" type="button">Celulares</button>
+          <button class="seg-btn" data-vert="relojes" type="button">Relojería</button>
+          <button class="seg-btn" data-vert="joyas" type="button">Joyería</button>
+          <button class="seg-btn" data-vert="motos" type="button">Motos &amp; E-Bikes</button>
         </div>
       </div>
-      <div class="glass list-panel">
-        <div class="list-scroll">
-          <table class="trade-list">
+      <div class="lg-card sheet">
+        <div class="sheet-scroll">
+          <table class="ledger">
             <thead>
               <tr>
                 <th>Tienda</th>
@@ -678,16 +765,16 @@
       </div>
     </section>
 
-    <!-- TAB 4: AUDITORÍA DE TIENDAS -->
+    <!-- TAB 5: AUDITORÍA TIENDAS -->
     <section id="panel-health" class="panel">
-      <div class="glass list-panel">
-        <div class="list-scroll">
-          <table class="trade-list">
+      <div class="lg-card sheet">
+        <div class="sheet-scroll">
+          <table class="ledger">
             <thead>
               <tr>
                 <th>Tienda</th>
-                <th>Plataforma</th>
-                <th>Estado HTTP</th>
+                <th>Motor</th>
+                <th>HTTP</th>
                 <th class="num">Items</th>
                 <th class="num">Latencia</th>
                 <th class="num">Verificado UTC</th>
@@ -699,30 +786,41 @@
       </div>
     </section>
 
-    <footer>PROGLITCH · TERMINAL EN VIVO DE MÉXICO · ACTUALIZACIÓN AUTOMÁTICA EN GITHUB ACTIONS</footer>
+    <footer>PROGLITCH · TERMINAL EN VIVO DE MÉXICO · 81 TIENDAS API + RADAR COMUNIDAD + VUELOS EU/SA</footer>
   </div>
 
   <script>
-    const S = { data: null, tab: 'radar', tier: 'all', cat: 'all', sort: 'priority', q: '', vert: 'apple' };
+    const S = { data: null, tab: 'radar', tier: 'all', cat: 'all', sort: 'priority', q: '', comm: 'all', commQ: '', vert: 'apple' };
     const mxn = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { maximumFractionDigits: 0 });
     const esc = (v) => String(v || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
-    document.querySelectorAll('.nav-btn').forEach((b) => {
+    // Trading sparkline showing exact drop magnitude (Apple Stocks / Bitcoin ticker style)
+    function dropSpark(disc, tier) {
+      const pct = Math.min(Math.max(Number(disc || 50), 20), 95);
+      const endY = Math.round(4 + (pct / 100) * 18);
+      const color = tier === 'error_humano' ? '#FF453A' : tier === 'remate_fuerte' ? '#FFD60A' : '#30D158';
+      return `<svg class="spark-svg" viewBox="0 0 76 24" fill="none">
+        <path d="M2 5 L22 5 L34 6 L44 5 L54 ${Math.min(endY, 16)} L74 ${endY}" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="74" cy="${endY}" r="2.4" fill="${color}"/>
+      </svg>`;
+    }
+
+    document.querySelectorAll('.nav-item').forEach((b) => {
       b.addEventListener('click', () => {
         S.tab = b.dataset.tab;
-        document.querySelectorAll('.nav-btn').forEach((x) => x.classList.toggle('active', x === b));
+        document.querySelectorAll('.nav-item').forEach((x) => x.classList.toggle('active', x === b));
         document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-' + S.tab));
       });
     });
 
-    document.querySelectorAll('#tierPills .pill').forEach((b) => {
+    document.querySelectorAll('#tierPills .seg-btn').forEach((b) => {
       b.addEventListener('click', () => {
         S.tier = b.dataset.tier;
-        document.querySelectorAll('#tierPills .pill').forEach((x) => x.className = 'pill');
-        if (S.tier === 'error_humano') b.classList.add('active-alert');
-        else if (S.tier === 'remate_fuerte') b.classList.add('active-warn');
-        else if (S.tier === 'oferta_50') b.classList.add('active-up');
-        else b.classList.add('active');
+        document.querySelectorAll('#tierPills .seg-btn').forEach((x) => x.className = 'seg-btn');
+        if (S.tier === 'error_humano') b.classList.add('on-red');
+        else if (S.tier === 'remate_fuerte') b.classList.add('on-amber');
+        else if (S.tier === 'oferta_50') b.classList.add('on-green');
+        else b.classList.add('on');
         renderDeals();
       });
     });
@@ -731,15 +829,24 @@
     document.getElementById('sortBy').addEventListener('change', (e) => { S.sort = e.target.value; renderDeals(); });
     document.getElementById('searchInput').addEventListener('input', (e) => { S.q = e.target.value.trim().toLowerCase(); renderDeals(); });
 
-    document.querySelectorAll('#vertPills .pill').forEach((b) => {
+    document.querySelectorAll('#commPills .seg-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        S.comm = b.dataset.comm;
+        document.querySelectorAll('#commPills .seg-btn').forEach((x) => x.className = 'seg-btn');
+        b.classList.add(S.comm === 'glitch' ? 'on-red' : 'on');
+        renderCommunity();
+      });
+    });
+    document.getElementById('commSearch').addEventListener('input', (e) => { S.commQ = e.target.value.trim().toLowerCase(); renderCommunity(); });
+
+    document.querySelectorAll('#vertPills .seg-btn').forEach((b) => {
       b.addEventListener('click', () => {
         S.vert = b.dataset.vert;
-        document.querySelectorAll('#vertPills .pill').forEach((x) => x.classList.toggle('active', x === b));
+        document.querySelectorAll('#vertPills .seg-btn').forEach((x) => x.classList.toggle('on', x === b));
         renderCatalog();
       });
     });
 
-    // Open-ended Europe & South America flight launchers (any airport)
     document.getElementById('btnEuGF').addEventListener('click', () => {
       const o = document.getElementById('fOrigin').value;
       window.open(`https://www.google.com/travel/explore?q=Flights%20from%20${o}%20to%20Europe&curr=MXN`, '_blank', 'noopener');
@@ -757,9 +864,8 @@
       window.open(`https://www.kayak.com.mx/explore/${o}-anywhere?currency=MXN`, '_blank', 'noopener');
     });
 
-    function tierRank(t) { return t === 'error_humano' ? 0 : t === 'remate_fuerte' ? 1 : 2; }
-    function tierCls(t) { return t === 'error_humano' ? 'error' : t === 'remate_fuerte' ? 'remate' : 'oferta'; }
-    function deltaCls(t) { return t === 'error_humano' ? 'alert' : t === 'remate_fuerte' ? 'warn' : 'up'; }
+    const rankOf = (t) => t === 'error_humano' ? 0 : t === 'remate_fuerte' ? 1 : 2;
+    const chipOf = (t) => t === 'error_humano' ? 'red' : t === 'remate_fuerte' ? 'amber' : 'green';
 
     function renderDeals() {
       if (!S.data) return;
@@ -768,59 +874,100 @@
       if (S.cat !== 'all') list = list.filter((d) => d.category === S.cat);
       if (S.q) list = list.filter((d) => (d.title + ' ' + d.store + ' ' + d.category + ' ' + d.signal).toLowerCase().includes(S.q));
 
-      if (S.sort === 'priority') list.sort((a, b) => tierRank(a.tier) - tierRank(b.tier) || b.discount_pct - a.discount_pct);
+      if (S.sort === 'priority') list.sort((a, b) => rankOf(a.tier) - rankOf(b.tier) || b.discount_pct - a.discount_pct);
       else if (S.sort === 'savings') list.sort((a, b) => (b.reference_price - b.detected_price) - (a.reference_price - a.detected_price));
       else if (S.sort === 'discount') list.sort((a, b) => b.discount_pct - a.discount_pct);
       else list.sort((a, b) => a.detected_price - b.detected_price);
 
       document.getElementById('resultsMeta').textContent = `${list.length} ACTIVOS`;
-      const tbody = document.getElementById('dealsBody');
+      const body = document.getElementById('dealsBody');
       if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">Sin coincidencias para este filtro.</td></tr>';
+        body.innerHTML = '<tr><td colspan="8" class="empty">Sin coincidencias para este filtro.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = list.map((d, i) => {
+      body.innerHTML = list.map((d, i) => {
         const sav = Math.max(0, (d.reference_price || 0) - (d.detected_price || 0));
         const img = d.image_url
-          ? `<img class="asset-img" src="${esc(d.image_url)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=asset-img-ph>MX</div>'" />`
-          : `<div class="asset-img-ph">${esc(d.category.slice(0, 3))}</div>`;
+          ? `<img src="${esc(d.image_url)}" alt="" loading="lazy" onerror="this.outerHTML='<span>MX</span>'" />`
+          : `<span>${esc(d.category.slice(0, 3))}</span>`;
+        const cartBtn = d.cart_url
+          ? `<a class="btn-glass btn-cart" href="${esc(d.cart_url)}" target="_blank" rel="noopener" title="Agregar directo al carrito">Carrito ⚡</a>`
+          : '';
         return `
           <tr>
-            <td class="col-rank">${String(i + 1).padStart(2, '0')}</td>
+            <td class="idx">${String(i + 1).padStart(2, '0')}</td>
             <td>
-              <div class="asset-cell">
-                ${img}
+              <div class="asset">
+                <div class="thumb-lens">${img}</div>
                 <div>
-                  <div class="asset-title">${esc(d.title)}</div>
-                  <div class="asset-sub"><span class="st">${esc(d.store)}</span><span>·</span><span>${esc(d.category)}</span></div>
+                  <div class="a-name">${esc(d.title)}</div>
+                  <div class="a-meta"><b>${esc(d.store)}</b><span>·</span><span>${esc(d.category)}</span></div>
                 </div>
               </div>
             </td>
-            <td><span class="sig ${tierCls(d.tier)}">${esc(d.signal)}</span></td>
-            <td class="num"><span class="price-now">${mxn(d.detected_price)}</span></td>
-            <td class="num"><span class="price-ref">${mxn(d.reference_price)}</span></td>
-            <td class="num"><span class="delta-chip ${deltaCls(d.tier)}">-${Math.round(d.discount_pct)}%</span></td>
-            <td class="num"><span class="save-val">-${mxn(sav)}</span></td>
-            <td class="num"><a class="act-btn" href="${esc(d.url)}" target="_blank" rel="noopener">Abrir ↗</a></td>
+            <td><span class="chip ${chipOf(d.tier)}">${esc(d.signal)}</span></td>
+            <td class="spark-col">${dropSpark(d.discount_pct, d.tier)}</td>
+            <td class="num"><span class="p-now">${mxn(d.detected_price)}</span><span class="p-old">${mxn(d.reference_price)}</span></td>
+            <td class="num"><span class="chip ${chipOf(d.tier)}">-${Math.round(d.discount_pct)}%</span></td>
+            <td class="num"><span class="p-save">-${mxn(sav)}</span></td>
+            <td class="num"><div class="act-group">${cartBtn}<a class="btn-glass" href="${esc(d.url)}" target="_blank" rel="noopener">Ver ↗</a></div></td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderCommunity() {
+      const raw = (S.data && S.data.community_deals) || [];
+      let list = raw.slice();
+      if (S.comm === 'glitch') list = list.filter((x) => x.is_glitch_signal);
+      else if (S.comm === 'amazon') list = list.filter((x) => (x.merchant + ' ' + x.title).toLowerCase().includes('amazon'));
+      else if (S.comm === 'ml') list = list.filter((x) => (x.merchant + ' ' + x.title).toLowerCase().includes('mercado libre'));
+      else if (S.comm === 'skincare') list = list.filter((x) => x.category === 'skincare');
+      if (S.commQ) list = list.filter((x) => (x.title + ' ' + x.merchant + ' ' + x.summary).toLowerCase().includes(S.commQ));
+
+      document.getElementById('commMeta').textContent = `${list.length} OFERTAS EN VIVO`;
+      const body = document.getElementById('commBody');
+      if (!list.length) {
+        body.innerHTML = '<tr><td colspan="5" class="empty">Sin coincidencias en el radar comunidad para este filtro.</td></tr>';
+        return;
+      }
+      body.innerHTML = list.map((c, i) => {
+        const img = c.image_url
+          ? `<img src="${esc(c.image_url)}" alt="" loading="lazy" onerror="this.outerHTML='<span>MX</span>'" />`
+          : `<span>${esc(c.merchant.slice(0, 3))}</span>`;
+        return `
+          <tr>
+            <td class="idx">${String(i + 1).padStart(2, '0')}</td>
+            <td>
+              <div class="asset">
+                <div class="thumb-lens">${img}</div>
+                <div>
+                  <div class="a-name">${esc(c.title)}</div>
+                  <div class="a-meta"><b>${esc(c.merchant)}</b><span>·</span><span>${esc(c.category)}</span></div>
+                </div>
+              </div>
+            </td>
+            <td><span class="chip ${c.is_glitch_signal ? 'red' : 'blue'}">${c.is_glitch_signal ? 'Señal Glitch / Liquidación' : 'Radar Comunidad'}</span></td>
+            <td class="num"><span class="p-now">${c.price_mxn ? mxn(c.price_mxn) : 'Ver oferta'}</span></td>
+            <td class="num"><a class="btn-glass" href="${esc(c.url)}" target="_blank" rel="noopener">Abrir ↗</a></td>
           </tr>`;
       }).join('');
     }
 
     function renderFlights() {
       const list = (S.data && S.data.flights) || [];
-      document.getElementById('c-flights').textContent = list.length;
+      document.getElementById('b-flights').textContent = list.length;
       const body = document.getElementById('flightsBody');
       if (!list.length) {
-        body.innerHTML = '<tr><td colspan="4" class="empty-state">Sin tarifas RSS nuevas en esta ventana. Usa los exploradores directos a Todo Europa / Todo Sudamérica arriba.</td></tr>';
+        body.innerHTML = '<tr><td colspan="4" class="empty">Sin tarifas RSS nuevas en esta ventana. Usa los exploradores abiertos a Todo Europa / Todo Sudamérica arriba.</td></tr>';
         return;
       }
       body.innerHTML = list.map((f) => `
         <tr>
-          <td><span class="sig oferta">${esc(f.origin_airports)}</span></td>
-          <td><div class="asset-title">${esc(f.title)}</div></td>
+          <td><span class="chip green">${esc(f.origin_airports)}</span></td>
+          <td><div class="a-name">${esc(f.title)}</div></td>
           <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t3)">${esc(f.source)}</td>
-          <td class="num"><a class="act-btn" href="${esc(f.url)}" target="_blank" rel="noopener">Ver ↗</a></td>
+          <td class="num"><a class="btn-glass" href="${esc(f.url)}" target="_blank" rel="noopener">Ver ↗</a></td>
         </tr>`).join('');
     }
 
@@ -829,21 +976,21 @@
       document.getElementById('catalogBody').innerHTML = list.map((r) => `
         <tr>
           <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--t2)">${esc(r.store)}</td>
-          <td><div class="asset-title">${esc(r.title)}</div></td>
-          <td class="num"><span class="price-now">${mxn(r.current_price)}</span></td>
-          <td class="num"><span class="price-ref">${r.list_price ? mxn(r.list_price) : '—'}</span></td>
-          <td class="num"><a class="act-btn" href="${esc(r.url)}" target="_blank" rel="noopener">Ver ↗</a></td>
-        </tr>`).join('') || '<tr><td colspan="5" class="empty-state">Sin registros en esta vertical.</td></tr>';
+          <td><div class="a-name">${esc(r.title)}</div></td>
+          <td class="num"><span class="p-now">${mxn(r.current_price)}</span></td>
+          <td class="num"><span class="p-old" style="display:inline">${r.list_price ? mxn(r.list_price) : '—'}</span></td>
+          <td class="num"><a class="btn-glass" href="${esc(r.url)}" target="_blank" rel="noopener">Ver ↗</a></td>
+        </tr>`).join('') || '<tr><td colspan="5" class="empty">Sin registros en esta vertical.</td></tr>';
     }
 
     function renderHealth() {
       const list = (S.data && S.data.health) || [];
-      document.getElementById('c-health').textContent = list.length;
+      document.getElementById('b-health').textContent = list.length;
       document.getElementById('healthBody').innerHTML = list.map((h) => `
         <tr>
           <td style="font-family:'JetBrains Mono',monospace;font-weight:600">${esc(h.store)}</td>
           <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--t2)">${esc(h.platform)}</td>
-          <td><span class="sig ${h.ok ? 'oferta' : 'error'}">${h.ok ? 'OK ' : 'ERR '}${h.http_status || '—'}</span></td>
+          <td><span class="chip ${h.ok ? 'green' : 'red'}">${h.ok ? 'OK ' : 'ERR '}${h.http_status || '—'}</span></td>
           <td class="num">${h.items}</td>
           <td class="num">${h.ms} ms</td>
           <td class="num" style="font-size:11px;color:var(--t3)">${esc(h.checked_at)}</td>
@@ -856,11 +1003,13 @@
       S.data = d;
 
       const errN = d.deals.filter((x) => x.tier === 'error_humano').length;
+      const commN = (d.community_deals || []).length;
       document.getElementById('k-errors').textContent = errN;
-      document.getElementById('k-deals').textContent = d.deals.length;
+      document.getElementById('k-comm').textContent = commN;
       document.getElementById('k-stores').textContent = `${d.stores_ok}/${d.stores_total}`;
       document.getElementById('k-skus').textContent = Number(d.counts.products || 0).toLocaleString('es-MX');
-      document.getElementById('c-radar').textContent = d.deals.length;
+      document.getElementById('b-radar').textContent = d.deals.length;
+      document.getElementById('b-comm').textContent = commN;
       document.getElementById('stampUtc').textContent = d.generated_at_utc.replace('T', ' ').replace('+00:00', ' UTC');
 
       const cats = [...new Set(d.deals.map((x) => x.category))].sort();
@@ -873,6 +1022,7 @@
       });
 
       renderDeals();
+      renderCommunity();
       renderFlights();
       renderCatalog();
       renderHealth();

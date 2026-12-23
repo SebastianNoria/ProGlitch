@@ -5,14 +5,34 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 import yaml
 
 from db.repository import RadarRepository
 from detector.arbitrage import find_cross_store_arbitrage, load_price_baseline
 from detector.math_filter import MathAnomalyDetector, _detect_human_error_signatures
+from scrapers.community_radar import fetch_community_radar
 
 BASE_DIR = Path(__file__).resolve().parent
+
+
+def _build_cart_url(platform: str, url: str, sku: str) -> str | None:
+    """Builds a 1-click Add-to-Cart URL for Shopify and VTEX to save 15-25s during live glitches."""
+    if not url:
+        return None
+    parsed = urlparse(url)
+    origin = f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme and parsed.netloc else ""
+    if not origin:
+        return None
+    if platform == "shopify":
+        qs = parse_qs(parsed.query)
+        vid = (qs.get("variant") or [None])[0]
+        if vid and str(vid).isdigit():
+            return f"{origin}/cart/{vid}:1"
+    elif platform == "vtex" and sku and str(sku).isdigit():
+        return f"{origin}/checkout/cart/add?sku={sku}&qty=1&seller=1&redirect=true&sc=1"
+    return None
 
 
 def export_pages_json(
@@ -207,6 +227,12 @@ def export_pages_json(
         for r in repo.get_recent_flights(50)
     ]
 
+    platform_map = {s["id"]: s.get("platform", "") for s in cfg.get("stores", [])}
+    for d in deals:
+        d["cart_url"] = _build_cart_url(platform_map.get(d["store"], ""), d.get("url", ""), str(d.get("sku", "")))
+
+    community_deals = fetch_community_radar(max_items=80)
+
     repo.close()
 
     payload = {
@@ -217,6 +243,7 @@ def export_pages_json(
         "stores_ok": sum(1 for h in health if h["ok"]),
         "categories": cat_counts,
         "deals": deals,
+        "community_deals": community_deals,
         "catalog": catalog,
         "health": health,
         "flights": flights,
@@ -232,5 +259,6 @@ if __name__ == "__main__":
     print(
         f"[ProGlitch] Exported docs/data.json: "
         f"{res['stores_ok']}/{res['stores_total']} stores, "
-        f"{res['counts']['products']} SKUs, {len(res['deals'])} deals >=50%"
+        f"{res['counts']['products']} SKUs, {len(res['deals'])} deals >=50%, "
+        f"{len(res['community_deals'])} community deals (Amazon/ML/Liverpool/Walmart)"
     )

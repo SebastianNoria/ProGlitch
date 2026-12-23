@@ -31,22 +31,48 @@ ACCESSORY_NOISE_RE = re.compile(
 )
 
 
+REFURB_RE = re.compile(
+    r"\b(semi\s*nuevo|seminuevo|reacondicionado|refurbished|renovad[oa]|usado|grado\s*[abc]|open\s*box)\b",
+    re.IGNORECASE,
+)
+
+APPLE_LINE_RE = re.compile(
+    r"\b(iphone\s*(?:se|xr|xs|x|\d{1,2}(?:\s*(?:pro\s*max|pro|plus|mini|air|e))?)|"
+    r"iphone\s+air|"
+    r"ipad\s*(?:pro|air|mini|\d{1,2})|"
+    r"macbook\s*(?:pro|air)\s*(?:m[1-5])?|"
+    r"airpods\s*(?:pro|max|\d))\b",
+    re.IGNORECASE,
+)
+
+
 def extract_model_signature(title: str) -> str | None:
     """
-    Produces a normalized 'brand::model_tokens' fingerprint for cross-store comparison.
-    Returns None for accessories or ambiguous titles without a clear brand + alphanumeric model.
+    Arbitrage v2: Produces a strict 'condition::brand::exact_model' fingerprint.
+      - Separates NUEVO vs SEMINUEVO/REACONDICIONADO so refurbished never compares against new.
+      - For Apple devices, requires the exact generation (e.g. 'iphone 16 pro' != 'iphone xr' != 'iphone air').
+      - For other brands, requires brand + non-capacity model token (so '256gb' alone never matches two different models).
     """
     if not title or ACCESSORY_NOISE_RE.search(title):
         return None
     clean = re.sub(r"[^\w\s\-]", " ", title.lower())
+    condition = "semi" if REFURB_RE.search(clean) else "new"
+
+    # Strict Apple generation matching
+    apple_m = APPLE_LINE_RE.search(clean)
+    if apple_m:
+        gen = re.sub(r"\s+", "-", apple_m.group(1).strip())
+        cap_m = re.search(r"\b(64|128|256|512)\s*gb|\b(1|2)\s*tb\b", clean)
+        cap = re.sub(r"\s+", "", cap_m.group(0)) if cap_m else "std"
+        return f"{condition}::apple::{gen}::{cap}"
+
     brand_match = BRAND_RE.search(clean)
     if not brand_match:
         return None
     brand = brand_match.group(1).lower()
-    # Normalize Apple sub-brands so iPhone/iPad/MacBook/AirPods match cleanly
     if brand in ("iphone", "ipad", "macbook", "airpods"):
-        prefix = brand
-    elif brand == "galaxy":
+        return None  # Handled strictly above
+    if brand == "galaxy":
         prefix = "samsung"
     elif brand in ("redmi", "poco"):
         prefix = "xiaomi"
@@ -56,21 +82,26 @@ def extract_model_signature(title: str) -> str | None:
         prefix = brand
 
     raw_tokens = MODEL_TOKEN_RE.findall(clean)
-    # Filter out pure unit noise like 100v, 110v, 220v, 60hz, 50hz, 1pz, 2024, 2025, 2026
-    stop_tokens = {"110v", "120v", "127v", "220v", "60hz", "50hz", "1pz", "2pz", "3pz", "2023", "2024", "2025", "2026", "4k", "5g", "4g"}
+    # Exclude generic storage/voltage/year tokens so they never falsely equate unrelated models
+    stop_tokens = {
+        "110v", "120v", "127v", "220v", "60hz", "50hz", "1pz", "2pz", "3pz",
+        "2023", "2024", "2025", "2026", "4k", "5g", "4g",
+        "64gb", "128gb", "256gb", "512gb", "1tb", "2tb", "8gb", "16gb", "32gb",
+        "64", "128", "256", "512",
+    }
     tokens: list[str] = []
     for tok in raw_tokens:
         t = tok.replace("-", "").lower()
-        if t in stop_tokens or len(t) < 2:
+        if t in stop_tokens or len(t) < 3:
             continue
         if t not in tokens:
             tokens.append(t)
-        if len(tokens) >= 3:
+        if len(tokens) >= 2:
             break
 
     if not tokens:
         return None
-    return f"{prefix}::{'-'.join(sorted(tokens))}"
+    return f"{condition}::{prefix}::{'-'.join(sorted(tokens))}"
 
 
 def find_cross_store_arbitrage(
