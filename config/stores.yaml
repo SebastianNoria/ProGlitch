@@ -1025,3 +1025,99 @@ stores:
   enabled: true
   category: bicicletas
   max_pages: 3
+- id: forever21_mx
+  platform: shopify
+  base_url: https://www.forever21.com.mx
+  tier: 2
+  enabled: true
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: rapsodia_mx
+  platform: vtex
+  base_url: https://www.rapsodia.com.mx
+  tier: 2
+  enabled: true
+  categories: &id003
+  - name: ropa_lujo
+    query: bolsa
+  - name: ropa_lujo
+    query: vestido
+  - name: ropa_lujo
+    query: tenis
+- id: kipling_mx
+  platform: vtex
+  base_url: https://www.kiplingmexico.com
+  tier: 2
+  enabled: true
+  categories: *id003
+- id: calzado_andrea
+  platform: vtex
+  base_url: https://mx.andrea.com
+  tier: 2
+  enabled: true
+  categories: *id003
+- id: cloe_mx
+  platform: vtex
+  base_url: https://www.cloe.com.mx
+  tier: 2
+  enabled: true
+  categories: *id003
+- id: victoriassecret_mx
+  platform: vtex
+  base_url: https://www.victoriassecret.mx
+  tier: 1
+  enabled: true
+  categories: *id003
+- id: misik_mx
+  platform: woocommerce
+  base_url: https://misik.com.mx
+  tier: 2
+  enabled: true
+  category: audifonos
+  max_pages: 3
+- id: swarovski_tienda
+  platform: vtex
+  base_url: https://swarovski.com.mx
+  tier: 1
+  enabled: true
+  categories:
+  - name: joyeria
+    query: collar
+  - name: joyeria
+    query: anillo
+  - name: joyeria
+    query: reloj
+- id: lego_mx
+  platform: vtex
+  base_url: https://lego.juguetron.mx
+  tier: 1
+  enabled: true
+  categories: &id004
+  - name: gaming
+    query: lego
+  - name: gaming
+    query: star wars
+- id: juguetron_mx
+  platform: vtex
+  base_url: https://www.juguetron.mx
+  tier: 2
+  enabled: true
+  categories: *id004
+- id: llantas_prodynamics
+  platform: vtex
+  base_url: https://www.prodynamics.com.mx
+  tier: 1
+  enabled: true
+  categories:
+  - name: herramientas
+    query: llanta
+  - name: herramientas
+    query: michelin
+- id: ferreteria_calzada
+  platform: woocommerce
+  base_url: https://www.ferreteriacalzada.mx
+  tier: 1
+  enabled: true
+  category: herramientas
+  max_pages: 3
