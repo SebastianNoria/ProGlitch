@@ -780,3 +780,68 @@ stores:
     collections:
       - name: celulares
         handle: equipos-nuevos
+
+  # ===================== MEGA-RETAILERS MX VERIFICADOS EN VIVO (TOTAL: 74) =====================
+  - id: costco_mx
+    name: Costco México
+    platform: costco_occ
+    base_url: https://www.costco.com.mx
+    enabled: true
+    categories:
+      - name: apple
+        query: apple
+      - name: pantallas
+        query: pantalla
+      - name: lavadoras
+        query: lavadora
+      - name: refrigeradores
+        query: refrigerador
+      - name: joyeria
+        query: oro
+      - name: relojeria
+        query: reloj
+      - name: laptops
+        query: laptop
+      - name: electrodomesticos
+        query: cafetera
+
+  - id: surtidora
+    name: Surtidora Departamental
+    platform: vtex
+    base_url: https://www.surtidoradepartamental.com
+    enabled: true
+    vtex_mode: legacy_catalog
+    categories:
+      - name: pantallas
+        query: pantalla
+      - name: celulares
+        query: celular
+      - name: lavadoras
+        query: lavadora
+      - name: motocicletas
+        query: motocicleta
+
+  - id: ikea_mx
+    name: IKEA México
+    platform: ikea_search
+    base_url: https://www.ikea.com/mx/es
+    enabled: true
+    categories:
+      - name: hogar
+        query: sofa
+      - name: electrodomesticos
+        query: horno
+      - name: hogar
+        query: colchon
+
+  - id: miniso_mx
+    name: Miniso México
+    platform: vtex
+    base_url: https://www.miniso.com.mx
+    enabled: true
+    vtex_mode: legacy_catalog
+    categories:
+      - name: audio_pro
+        query: audifonos
+      - name: electrodomesticos
+        query: ventilador
