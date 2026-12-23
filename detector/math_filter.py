@@ -20,26 +20,52 @@ class MathAnomalyResult:
     reasons: list[str]
 
 
-def _is_order_of_magnitude_drop(ref_price: float, cur_price: float) -> Optional[str]:
-    if cur_price <= 0 or ref_price <= 0:
-        return None
+def _detect_human_error_signatures(ref_price: float, cur_price: float) -> list[str]:
+    """
+    Detecta firmas matemáticas clásicas de error humano de captura (no promociones planeadas):
+      1) Punto decimal recorrido / cero faltante (~10x, ~100x, ~1000x)
+      2) Dígito inicial borrado (ej. $24,999 -> $4,999)
+      3) Precio en USD pegado directo en MXN sin convertir (~16.5x a 22.5x)
+      4) Descuento extremo (>=82%) que no es porcentaje redondo de campaña
+    """
+    if cur_price <= 0 or ref_price <= cur_price:
+        return []
+    sigs: list[str] = []
     ratio = ref_price / cur_price
-    if 8.0 <= ratio <= 12.0:
-        return f"caida_10x ({ratio:.1f}x)"
-    if 80.0 <= ratio <= 120.0:
-        return f"caida_100x ({ratio:.1f}x)"
-    if 800.0 <= ratio <= 1200.0:
-        return f"caida_1000x ({ratio:.1f}x)"
-    return None
+    drop_pct = (ref_price - cur_price) / ref_price * 100.0
+
+    # 1) Punto decimal recorrido / cero faltante
+    if 8.5 <= ratio <= 11.5:
+        sigs.append(f"error_humano:decimal_10x ({ratio:.1f}x)")
+    elif 85.0 <= ratio <= 115.0:
+        sigs.append(f"error_humano:decimal_100x ({ratio:.1f}x)")
+    elif 850.0 <= ratio <= 1150.0:
+        sigs.append(f"error_humano:decimal_1000x ({ratio:.1f}x)")
+
+    # 2) Dígito inicial faltante (ej. 24999 -> 4999 o 18999 -> 8999)
+    ref_int = str(int(round(ref_price)))
+    cur_int = str(int(round(cur_price)))
+    if len(ref_int) >= 5 and len(cur_int) == len(ref_int) - 1 and ref_int.endswith(cur_int):
+        sigs.append(f"error_humano:digito_inicial_faltante ({ref_int}->{cur_int})")
+
+    # 3) Posible precio USD sin convertir a MXN (~16.5x - 22.5x)
+    if 16.5 <= ratio <= 22.5 and ref_price >= 5000:
+        sigs.append(f"error_humano:posible_usd_sin_convertir ({ratio:.1f}x)")
+
+    # 4) Descuento extremo no redondo (>=82% y no termina en .0 múltiplo de 5)
+    if drop_pct >= 82.0 and (round(drop_pct, 1) % 5.0) not in (0.0, 5.0):
+        sigs.append(f"error_humano:descuento_extremo_atipico (-{drop_pct:.1f}%)")
+
+    return sigs
 
 
 class MathAnomalyDetector:
     """
-    Zero-cost deterministic anomaly filter with composite scoring (0-100).
-    Flags candidates when:
-      1) Price drops >= 65% vs historical median or list_price.
-      2) Order-of-magnitude missing-zero drop (~10x / ~100x / ~1000x).
-      3) New product in high-value category with unusually low price (< $1,500 MXN or < category P10).
+    Zero-cost deterministic anomaly filter with composite scoring (0-100)
+    and 3-tier classification:
+      - tipo:error_humano  (decimal shift, missing digit, unconverted USD, or sudden historical crash)
+      - tipo:remate_fuerte (list_price drop >= 65%)
+      - tipo:oferta_50     (list_price drop 50% - 64.9%)
     """
 
     def __init__(
@@ -84,38 +110,41 @@ class MathAnomalyDetector:
         reasons: list[str] = []
         ref_price: Optional[float] = None
         discount_pct: Optional[float] = None
+        is_human_error = False
 
-        # Rule 1a: Historical median drop >= 65%
+        # Rule 1a: Historical median drop >= 50%
         if historical_median and history_samples >= 2 and historical_median > price:
             drop_hist = (historical_median - price) / historical_median * 100.0
-            if drop_hist >= 65.0:
-                score += 50
+            if drop_hist >= 50.0:
+                score += 50 if drop_hist >= 65.0 else 40
                 ref_price = historical_median
                 discount_pct = round(drop_hist, 1)
                 reasons.append(f"caida_historica_{discount_pct:.1f}%")
-            oom = _is_order_of_magnitude_drop(historical_median, price)
-            if oom:
-                score += 40
+                if drop_hist >= 65.0:
+                    is_human_error = True
+            for sig in _detect_human_error_signatures(historical_median, price):
+                score += 45
                 ref_price = ref_price or historical_median
                 discount_pct = discount_pct or round(drop_hist, 1)
-                reasons.append(f"orden_magnitud_hist:{oom}")
+                reasons.append(sig)
+                is_human_error = True
 
-        # Rule 1b: list_price drop >= 65% or missing zero vs list_price
+        # Rule 1b: list_price drop >= 50% or human-error signature vs list_price
         if list_price and list_price > price:
             drop_list = (list_price - price) / list_price * 100.0
-            if drop_list >= 65.0:
-                score += 35
+            if drop_list >= 50.0:
+                score += 35 if drop_list >= 65.0 else 30
                 if ref_price is None:
                     ref_price = list_price
                     discount_pct = round(drop_list, 1)
                 reasons.append(f"caida_list_price_{drop_list:.1f}%")
-            oom_list = _is_order_of_magnitude_drop(list_price, price)
-            if oom_list:
-                score += 40
+            for sig in _detect_human_error_signatures(list_price, price):
+                score += 45
                 if ref_price is None:
                     ref_price = list_price
                     discount_pct = round(drop_list, 1)
-                reasons.append(f"orden_magnitud_list:{oom_list}")
+                reasons.append(sig)
+                is_human_error = True
 
         # Rule 3: New product in high-value category with unusually low price
         cat_norm = _norm_text(item.get("category", ""))
@@ -123,21 +152,23 @@ class MathAnomalyDetector:
             if price < self.low_price_threshold_mxn:
                 score += 40
                 reasons.append(f"nuevo_alto_valor_menor_{int(self.low_price_threshold_mxn)}")
+                is_human_error = True
             elif category_p10 and price < category_p10 * 0.5:
                 score += 35
                 reasons.append(f"nuevo_debajo_50pct_p10({category_p10:.0f})")
+                is_human_error = True
 
-        # Clasificación explícita: glitch real (histórico / cero faltante / outlier nuevo) vs remate list_price
-        is_true_glitch_signal = any(
-            r.startswith(("caida_historica_", "orden_magnitud_", "nuevo_"))
-            for r in reasons
-        )
         if reasons:
-            tag = "tipo:glitch_real" if is_true_glitch_signal else "tipo:remate_list_price"
+            if is_human_error:
+                tag = "tipo:error_humano"
+            elif (discount_pct or 0.0) >= 65.0:
+                tag = "tipo:remate_fuerte"
+            else:
+                tag = "tipo:oferta_50"
             reasons.insert(0, tag)
 
         score = min(100, score)
-        is_candidate = score >= 35 and len(reasons) > 0
+        is_candidate = score >= 30 and len(reasons) > 0
         return MathAnomalyResult(
             is_candidate=is_candidate,
             score=score,
