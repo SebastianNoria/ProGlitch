@@ -727,18 +727,27 @@
 
         <div class="seg" id="fTicketPills">
           <button class="seg-btn on" data-tk="all" type="button">Cualquier escala</button>
-          <button class="seg-btn" data-tk="st" type="button">Escalas armadas (2 boletos)</button>
+          <button class="seg-btn" data-tk="st" type="button">Escalas armadas</button>
           <button class="seg-btn" data-tk="single" type="button">1 boleto</button>
+        </div>
+
+        <div class="select-wrap" title="Penalización λ por noche de escala en puente">
+          <select class="lg-select" id="fLambda" aria-label="Costo por noche de escala">
+            <option value="0">Noche puente: $0</option>
+            <option value="900">Noche puente: +$900</option>
+            <option value="1800">Noche puente: +$1,800</option>
+          </select>
         </div>
 
         <input class="lg-search" id="fSearch" type="search" placeholder="¿A qué ciudad quieres volar?" />
       </div>
 
       <div class="glass" id="stShowcaseWrap" style="display:none;padding:14px 16px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
-          <div>
-            <div style="font-size:14px;font-weight:700;color:var(--ink);">Mejores Escalas Armadas por Separado (2 boletos · Sin visa EE.UU.)</div>
-            <div style="font-size:12px;color:var(--ink-2);">Combinaciones vía Cancún, Bogotá, Panamá, Madrid o Lisboa que salen más baratas que un boleto tradicional.</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+          <div class="seg" id="stTabPills">
+            <button class="seg-btn on" data-sttab="st" type="button">Escalas armadas (C¹/C²)</button>
+            <button class="seg-btn" data-sttab="oj" type="button">Open-Jaw (7–21 días)</button>
+            <button class="seg-btn" data-sttab="gf" type="button">Error Fares (Z-Score)</button>
           </div>
           <span class="chip blue" id="stCountBadge">0 rutas</span>
         </div>
@@ -804,13 +813,18 @@
       hubOrigins: new Set(savedHub && savedHub.length ? savedHub : ALL_HUB),
       fReg: 'all',
       fTicket: 'all',      // 'all' | 'st' | 'single'
+      fLambda: 0,          // Overnight penalty per layover night (MXN)
+      stTab: 'st',         // 'st' | 'oj' | 'gf'
       fQ: '',
       fDest: 'ALL_EU',     // Default: Toda Europa
       fMode: 'ida',        // 'ida' | 'vuelta' | 'redondo'
       fMonth: null
     };
 
-    const HUB_NAMES = { CUN: 'Cancún', BOG: 'Bogotá', PTY: 'Panamá', MAD: 'Madrid', LIS: 'Lisboa' };
+    const HUB_NAMES = {
+      CUN: 'Cancún', BOG: 'Bogotá', PTY: 'Panamá', SJO: 'San José',
+      LIM: 'Lima', SAO: 'São Paulo', MAD: 'Madrid', LIS: 'Lisboa'
+    };
 
     const ARCH_CATS = {
       oldmoney: new Set(['ropa_lujo', 'relojeria', 'lentes', 'skincare']),
@@ -1020,37 +1034,86 @@
       const via = f.via;
       if (!via) return;
       const hub = via.h;
-      const hubName = HUB_NAMES[hub] || hub;
+      const hubLabel = hub.split('→').map((c) => HUB_NAMES[c] || c).join(' → ');
       const origName = ORIG_SHORT[f.orig] || f.orig;
       const isRT = mode === 'redondo';
       const isBack = mode === 'vuelta';
+      const modeLbl = isRT ? 'Redondo' : (isBack ? 'Solo Vuelta' : 'Solo Ida');
+      const legsArr = Array.isArray(via.legs) && via.legs.length >= 2 ? via.legs : null;
+      const ovNights = Number(via.ov || 0);
+      const effectiveTotal = f.price + ovNights * S.fLambda;
 
-      let l1From, l1To, l1Dep, l1Ret, l1Price, l1Car;
-      let l2From, l2To, l2Dep, l2Ret, l2Price, l2Car;
-
-      if (isRT) {
-        l1From = f.orig; l1To = hub; l1Dep = via.l1[0]; l1Ret = via.l1[1]; l1Price = via.l1[2]; l1Car = via.l1[3];
-        l2From = hub; l2To = f.dest; l2Dep = via.l2[0]; l2Ret = via.l2[1]; l2Price = via.l2[2]; l2Car = via.l2[3];
-      } else if (isBack) {
-        l1From = f.dest; l1To = hub; l1Dep = via.l1[0]; l1Ret = ''; l1Price = via.l1[1]; l1Car = via.l1[2];
-        l2From = hub; l2To = f.orig; l2Dep = via.l2[0]; l2Ret = ''; l2Price = via.l2[1]; l2Car = via.l2[2];
+      let legsHtml = '';
+      if (legsArr && !isRT) {
+        legsHtml = legsArr.map((lg, i) => {
+          const [fromC, toC, depC, priceC, carC] = lg;
+          const u = gfUrl(fromC, toC, depC, '');
+          const bridgeHtml = i > 0
+            ? `<div class="st-bridge-pill">✈ Escala independiente en ${esc(HUB_NAMES[fromC] || fromC)} (${esc(fromC)}) · Sin visa EE.UU.</div>`
+            : '';
+          return `
+            ${bridgeHtml}
+            <div class="st-leg">
+              <div>
+                <div style="font-size:11px;font-weight:700;color:var(--ink-3);text-transform:uppercase;">Boleto ${i + 1}</div>
+                <div style="font-size:15px;font-weight:700;">${esc(fromC)} → ${esc(toC)}</div>
+                <div style="font-size:12px;color:var(--ink-2);">${esc(fmtShortDay(depC))} · ${esc(AIRLINES[carC] || carC || 'Aerolínea')}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:16px;font-weight:700;margin-bottom:5px;">${mxn(priceC)}</div>
+                <a class="btn ${i === 0 ? 'btn-primary' : 'btn-blue'}" href="${u}" target="_blank" rel="noopener">Comprar Boleto ${i + 1} ↗</a>
+              </div>
+            </div>`;
+        }).join('');
       } else {
-        l1From = f.orig; l1To = hub; l1Dep = via.l1[0]; l1Ret = ''; l1Price = via.l1[1]; l1Car = via.l1[2];
-        l2From = hub; l2To = f.dest; l2Dep = via.l2[0]; l2Ret = ''; l2Price = via.l2[1]; l2Car = via.l2[2];
+        let l1From, l1To, l1Dep, l1Ret, l1Price, l1Car;
+        let l2From, l2To, l2Dep, l2Ret, l2Price, l2Car;
+        if (isRT) {
+          l1From = f.orig; l1To = hub; l1Dep = via.l1[0]; l1Ret = via.l1[1]; l1Price = via.l1[2]; l1Car = via.l1[3];
+          l2From = hub; l2To = f.dest; l2Dep = via.l2[0]; l2Ret = via.l2[1]; l2Price = via.l2[2]; l2Car = via.l2[3];
+        } else if (isBack) {
+          l1From = f.dest; l1To = hub; l1Dep = via.l1[0]; l1Ret = ''; l1Price = via.l1[1]; l1Car = via.l1[2];
+          l2From = hub; l2To = f.orig; l2Dep = via.l2[0]; l2Ret = ''; l2Price = via.l2[1]; l2Car = via.l2[2];
+        } else {
+          l1From = f.orig; l1To = hub; l1Dep = via.l1[0]; l1Ret = ''; l1Price = via.l1[1]; l1Car = via.l1[2];
+          l2From = hub; l2To = f.dest; l2Dep = via.l2[0]; l2Ret = ''; l2Price = via.l2[1]; l2Car = via.l2[2];
+        }
+        legsHtml = `
+          <div class="st-leg">
+            <div>
+              <div style="font-size:11px;font-weight:700;color:var(--ink-3);text-transform:uppercase;">Boleto 1</div>
+              <div style="font-size:15px;font-weight:700;">${esc(l1From)} → ${esc(l1To)}</div>
+              <div style="font-size:12px;color:var(--ink-2);">${esc(fmtShortDay(l1Dep))}${l1Ret ? ' · Regreso ' + esc(fmtShortDay(l1Ret)) : ''} · ${esc(AIRLINES[l1Car] || l1Car || 'Aerolínea')}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:16px;font-weight:700;margin-bottom:5px;">${mxn(l1Price)}</div>
+              <a class="btn btn-primary" href="${gfUrl(l1From, l1To, l1Dep, l1Ret)}" target="_blank" rel="noopener">Comprar Boleto 1 ↗</a>
+            </div>
+          </div>
+          <div class="st-bridge-pill">✈ Escala independiente en ${esc(hubLabel)} (${esc(hub)}) · Sin visa EE.UU. · Deja 5h+ o 1 noche</div>
+          <div class="st-leg">
+            <div>
+              <div style="font-size:11px;font-weight:700;color:var(--ink-3);text-transform:uppercase;">Boleto 2</div>
+              <div style="font-size:15px;font-weight:700;">${esc(l2From)} → ${esc(l2To)}</div>
+              <div style="font-size:12px;color:var(--ink-2);">${esc(fmtShortDay(l2Dep))}${l2Ret ? ' · Regreso ' + esc(fmtShortDay(l2Ret)) : ''} · ${esc(AIRLINES[l2Car] || l2Car || 'Aerolínea')}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:16px;font-weight:700;margin-bottom:5px;">${mxn(l2Price)}</div>
+              <a class="btn btn-blue" href="${gfUrl(l2From, l2To, l2Dep, l2Ret)}" target="_blank" rel="noopener">Comprar Boleto 2 ↗</a>
+            </div>
+          </div>`;
       }
 
-      const u1 = gfUrl(l1From, l1To, l1Dep, l1Ret);
-      const u2 = gfUrl(l2From, l2To, l2Dep, l2Ret);
-      const modeLbl = isRT ? 'Redondo' : (isBack ? 'Solo Vuelta' : 'Solo Ida');
+      const hopsTxt = (via.hops === 2 || (legsArr && legsArr.length === 3)) ? '3 boletos (C² cascada)' : '2 boletos separados';
       const saveHtml = via.save > 0
         ? `<span class="chip green">Ahorras ${mxn(via.save)} vs 1 boleto (${mxn(via.sp)})</span>`
-        : `<span class="chip blue">Ruta armada · 2 boletos separados</span>`;
+        : `<span class="chip blue">${hopsTxt}</span>`;
 
       document.getElementById('stModalContent').innerHTML = `
         <div class="st-m-head">
           <div>
-            <div style="font-size:12px;font-weight:600;color:#5856D6;">Escala armada por separado · ${modeLbl} · Sin visa EE.UU.</div>
-            <h3 style="font-size:20px;font-weight:700;margin-top:2px;">${esc(origName)} → ${esc(hubName)} → ${esc(f.city)}</h3>
+            <div style="font-size:12px;font-weight:600;color:#5856D6;">Cerebro Matemático · ${modeLbl} · Sin visa EE.UU.</div>
+            <h3 style="font-size:20px;font-weight:700;margin-top:2px;">${esc(origName)} → ${esc(hubLabel)} → ${esc(f.city)}</h3>
           </div>
           <button class="st-m-close" id="stCloseBtn" type="button" aria-label="Cerrar">✕</button>
         </div>
@@ -1058,39 +1121,15 @@
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <div>
             <span style="font-size:26px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;">${mxn(f.price)} MXN</span>
-            <span style="font-size:12px;color:var(--ink-2);margin-left:6px;">total sumando ambos boletos</span>
+            <span style="font-size:12px;color:var(--ink-2);margin-left:6px;">boletos${ovNights > 0 && S.fLambda > 0 ? ` (+${mxn(ovNights * S.fLambda)} por ${ovNights} noche)` : ''}</span>
           </div>
           ${saveHtml}
         </div>
 
-        <div class="st-leg">
-          <div>
-            <div style="font-size:11px;font-weight:700;color:var(--ink-3);text-transform:uppercase;">Boleto 1</div>
-            <div style="font-size:15px;font-weight:700;">${esc(l1From)} → ${esc(l1To)}</div>
-            <div style="font-size:12px;color:var(--ink-2);">${esc(fmtShortDay(l1Dep))}${l1Ret ? ' · Regreso ' + esc(fmtShortDay(l1Ret)) : ''} · ${esc(AIRLINES[l1Car] || l1Car || 'Aerolínea')}</div>
-          </div>
-          <div style="text-align:right;">
-            <div style="font-size:16px;font-weight:700;margin-bottom:5px;">${mxn(l1Price)}</div>
-            <a class="btn btn-primary" href="${u1}" target="_blank" rel="noopener">Comprar Boleto 1 ↗</a>
-          </div>
-        </div>
-
-        <div class="st-bridge-pill">✈ Conexión independiente en ${esc(hubName)} (${esc(hub)}) · Sin visa EE.UU. · Deja 5h+ o 1 noche</div>
-
-        <div class="st-leg">
-          <div>
-            <div style="font-size:11px;font-weight:700;color:var(--ink-3);text-transform:uppercase;">Boleto 2</div>
-            <div style="font-size:15px;font-weight:700;">${esc(l2From)} → ${esc(l2To)}</div>
-            <div style="font-size:12px;color:var(--ink-2);">${esc(fmtShortDay(l2Dep))}${l2Ret ? ' · Regreso ' + esc(fmtShortDay(l2Ret)) : ''} · ${esc(AIRLINES[l2Car] || l2Car || 'Aerolínea')}</div>
-          </div>
-          <div style="text-align:right;">
-            <div style="font-size:16px;font-weight:700;margin-bottom:5px;">${mxn(l2Price)}</div>
-            <a class="btn btn-blue" href="${u2}" target="_blank" rel="noopener">Comprar Boleto 2 ↗</a>
-          </div>
-        </div>
+        ${legsHtml}
 
         <div style="font-size:11.5px;color:var(--ink-2);line-height:1.45;">
-          <strong>Tip ProGlitch:</strong> Como son 2 reservas independientes, compra primero el tramo internacional (Boleto 2) y luego el tramo puente (Boleto 1) con suficiente margen.
+          <strong>Tip ProGlitch:</strong> Compra primero el tramo internacional de mayor distancia y luego el tramo puente desde tu ciudad con margen seguro.
         </div>
       `;
 
@@ -1114,40 +1153,115 @@
       renderFlightExplorer();
     });
 
+    document.getElementById('fLambda').addEventListener('change', (e) => {
+      S.fLambda = Number(e.target.value || 0);
+      renderFlightExplorer();
+    });
+
+    document.getElementById('stTabPills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      document.querySelectorAll('#stTabPills .seg-btn').forEach((b) => b.classList.remove('on'));
+      btn.classList.add('on');
+      S.stTab = btn.dataset.sttab;
+      renderSelfTransferShowcase();
+    });
+
     function renderSelfTransferShowcase() {
       const wrap = document.getElementById('stShowcaseWrap');
       const strip = document.getElementById('stStrip');
       const badge = document.getElementById('stCountBadge');
-      const list = (S.cal && S.cal.self_transfer_highlights) || [];
-      const filtered = list.filter((x) => {
+      if (!S.cal || S.fTicket === 'single') { wrap.style.display = 'none'; return; }
+
+      const hasAny = (S.cal.self_transfer_highlights || []).length || (S.cal.open_jaw_highlights || []).length || (S.cal.error_fare_glitches || []).length;
+      if (!hasAny) { wrap.style.display = 'none'; return; }
+      wrap.style.display = 'block';
+
+      if (S.stTab === 'oj') {
+        const list = (S.cal.open_jaw_highlights || []).filter((x) => {
+          if (!S.hubOrigins.has(x.orig)) return false;
+          if (S.fReg !== 'all' && x.region !== S.fReg) return false;
+          if (S.fQ && !(x.city1 + ' ' + x.city2 + ' ' + x.d1 + ' ' + x.d2).toLowerCase().includes(S.fQ)) return false;
+          return true;
+        });
+        badge.textContent = `${list.length} viajes Open-Jaw`;
+        if (!list.length) {
+          strip.innerHTML = '<div style="font-size:12.5px;color:var(--ink-2);padding:8px 4px;">Sin viajes Open-Jaw con este filtro.</div>';
+          return;
+        }
+        strip.innerHTML = list.slice(0, 18).map((oj) => {
+          const uOut = gfUrl(oj.orig, oj.d1, oj.dep, '');
+          const uRet = gfUrl(oj.d2, oj.orig, oj.ret, '');
+          return `
+            <div class="st-card" style="cursor:default;">
+              <div class="st-top">
+                <span class="st-route">${esc(oj.orig)}→${esc(oj.city1)} / ${esc(oj.city2)}→${esc(oj.orig)}</span>
+                <span class="st-save">${oj.days} días</span>
+              </div>
+              <div class="st-price">${mxn(oj.total)} <span style="font-size:11px;font-weight:500;color:var(--ink-2)">ida + vuelta</span></div>
+              <div class="st-meta">${esc(fmtShortDay(oj.dep))} – ${esc(fmtShortDay(oj.ret))}</div>
+              <div style="display:flex;gap:6px;margin-top:4px;">
+                <a class="btn btn-primary" style="padding:4px 9px;font-size:11px;" href="${uOut}" target="_blank" rel="noopener">Ida ${mxn(oj.p_out)} ↗</a>
+                <a class="btn btn-blue" style="padding:4px 9px;font-size:11px;" href="${uRet}" target="_blank" rel="noopener">Vuelta ${mxn(oj.p_ret)} ↗</a>
+              </div>
+            </div>`;
+        }).join('');
+        return;
+      }
+
+      if (S.stTab === 'gf') {
+        const list = (S.cal.error_fare_glitches || []).filter((x) => {
+          if (!S.hubOrigins.has(x.orig)) return false;
+          if (S.fReg !== 'all' && x.region !== S.fReg) return false;
+          if (S.fQ && !(x.city + ' ' + x.dest).toLowerCase().includes(S.fQ)) return false;
+          return true;
+        });
+        badge.textContent = `${list.length} Error Fares (Z-Score)`;
+        if (!list.length) {
+          strip.innerHTML = '<div style="font-size:12.5px;color:var(--ink-2);padding:8px 4px;">Ningún vuelo cae ≥35% abajo de su mediana de 365 días en este filtro.</div>';
+          return;
+        }
+        strip.innerHTML = list.slice(0, 18).map((g) => `
+          <a class="st-card" href="${gfUrl(g.orig, g.dest, g.dep, '')}" target="_blank" rel="noopener" style="border-color:rgba(217,45,32,0.32);">
+            <div class="st-top">
+              <span class="st-route">${esc(g.orig)} → ${esc(g.city)}</span>
+              <span class="chip red" style="padding:2px 7px;font-size:10px;">-${Math.round(g.drop_pct)}% · Z=${g.z_score}</span>
+            </div>
+            <div class="st-price" style="color:var(--red);">${mxn(g.price)} <span style="font-size:11px;font-weight:500;color:var(--ink-3);text-decoration:line-through;">${mxn(g.median)}</span></div>
+            <div class="st-meta">${esc(fmtShortDay(g.dep))}${g.via ? ' · vía ' + esc(g.via) : ''} · Mediana 365d</div>
+          </a>`).join('');
+        return;
+      }
+
+      const list = (S.cal.self_transfer_highlights || []).filter((x) => {
         if (!S.hubOrigins.has(x.orig)) return false;
         if (S.fReg !== 'all' && x.region !== S.fReg) return false;
         if (S.fQ && !(x.city + ' ' + x.dest + ' ' + x.hub).toLowerCase().includes(S.fQ)) return false;
         return true;
       });
-      if (!filtered.length || S.fTicket === 'single') {
-        wrap.style.display = 'none';
+      badge.textContent = `${list.length} combinaciones`;
+      if (!list.length) {
+        strip.innerHTML = '<div style="font-size:12.5px;color:var(--ink-2);padding:8px 4px;">Sin combinaciones armadas con este filtro.</div>';
         return;
       }
-      wrap.style.display = 'block';
-      badge.textContent = `${filtered.length} combinaciones`;
-      strip.innerHTML = filtered.slice(0, 18).map((item, idx) => {
+      strip.innerHTML = list.slice(0, 18).map((item, idx) => {
         const modeTxt = item.mode === 'redondo' ? 'Redondo' : 'Solo ida';
         const saveTxt = item.save > 0 ? `-${mxn(item.save)}` : `vía ${item.hub}`;
+        const effPrice = item.total + Number(item.ov || 0) * S.fLambda;
         return `
           <button class="st-card" data-st-idx="${idx}" type="button">
             <div class="st-top">
               <span class="st-route">${esc(item.orig)} → ${esc(item.hub)} → ${esc(item.city)}</span>
               <span class="st-save">${esc(saveTxt)}</span>
             </div>
-            <div class="st-price">${mxn(item.total)} <span style="font-size:11px;font-weight:500;color:var(--ink-2)">${modeTxt}</span></div>
-            <div class="st-meta">${esc(fmtShortDay(item.dep))}${item.ret ? ' – ' + esc(fmtShortDay(item.ret)) : ''} · Escala en ${esc(HUB_NAMES[item.hub] || item.hub)}</div>
+            <div class="st-price">${mxn(effPrice)} <span style="font-size:11px;font-weight:500;color:var(--ink-2)">${modeTxt}${item.hops === 2 ? ' · 3 bol.' : ''}</span></div>
+            <div class="st-meta">${esc(fmtShortDay(item.dep))}${item.ret ? ' – ' + esc(fmtShortDay(item.ret)) : ''} · ${item.ov ? item.ov + ' noche puente' : 'mismo día'}</div>
           </button>`;
       }).join('');
 
       strip.querySelectorAll('.st-card').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const item = filtered[Number(btn.dataset.stIdx)];
+          const item = list[Number(btn.dataset.stIdx)];
           if (!item) return;
           openSelfTransferModal({
             orig: item.orig,
@@ -1156,13 +1270,13 @@
             price: item.total,
             dep: item.dep,
             ret: item.ret,
-            via: { h: item.hub, l1: item.l1, l2: item.l2, sp: item.single_price, save: item.save }
+            via: { h: item.hub, hops: item.hops || 1, ov: item.ov || 0, l1: item.l1, l2: item.l2, legs: item.legs || null, sp: item.single_price, save: item.save }
           }, item.mode);
         });
       });
     }
 
-    // Aggregates cheapest fare PER DAY across all checked airports in Mi Hub
+    // Aggregates cheapest fare PER DAY across all checked airports in Mi Hub (with live λ overnight penalty)
     function getAggregatedDayMap(destKey, mode) {
       if (!S.cal) return {};
       const origins = [...S.hubOrigins];
@@ -1181,7 +1295,7 @@
             if (!dep) continue;
             const isRT = mode === 'redondo';
             const ret = isRT ? r[1] : '';
-            const price = isRT ? r[2] : r[1];
+            const rawPrice = isRT ? r[2] : r[1];
             const carrier = isRT ? r[3] : r[2];
             const stops = isRT ? (r.length >= 5 ? r[4] : -1) : (r.length >= 4 ? r[3] : -1);
             const via = isRT ? (r.length >= 6 ? r[5] : null) : (r.length >= 5 ? r[4] : null);
@@ -1190,9 +1304,10 @@
             if (S.fTicket === 'st' && !isST) continue;
             if (S.fTicket === 'single' && isST) continue;
 
-            if (!byDay[dep] || price < byDay[dep].price) {
+            const effPrice = isST ? (rawPrice + Number(via.ov || 0) * S.fLambda) : rawPrice;
+            if (!byDay[dep] || effPrice < byDay[dep].effPrice) {
               byDay[dep] = {
-                dep, ret, price, carrier, stops, via, isST, orig, dest: code,
+                dep, ret, price: rawPrice, effPrice, carrier, stops, via, isST, orig, dest: code,
                 city: (cityMap[code] && cityMap[code].city) || code
               };
             }
