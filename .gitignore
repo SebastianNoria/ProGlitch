@@ -2,5 +2,7 @@ __pycache__/
 *.pyc
 .env
 data/*.db
-evidence/
+evidence/*
+!evidence/__init__.py
+!evidence/capture.py
 .DS_Store
