@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Radar de Glitches MX</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182132;
+      --border: #253047;
+      --text: #e5edf8;
+      --muted: #8b9bb4;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(18, 24, 38, 0.9);
+      position: sticky;
+      top: 0;
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+    .dot { width: 10px; height: 10px; border-radius: 999px; background: var(--green); box-shadow: 0 0 12px var(--green); }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    nav button {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    nav button.active {
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+    .kpi .value { font-size: 26px; font-weight: 700; margin-top: 6px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .ok { background: rgba(16,185,129,.15); color: var(--green); }
+    .warn { background: rgba(245,158,11,.15); color: var(--amber); }
+    .err { background: rgba(239,68,68,.15); color: var(--red); }
+    .info { background: rgba(56,189,248,.15); color: var(--blue); }
+    .btn {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 7px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 12px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      margin-right: 6px;
+    }
+    .btn:hover { border-color: var(--blue); color: var(--blue); }
+    .price-now { font-weight: 700; color: var(--green); }
+    .price-ref { color: var(--muted); text-decoration: line-through; font-size: 12px; display: block; }
+    .empty { padding: 36px; text-align: center; color: var(--muted); }
+    .hidden { display: none; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot"></span> Radar de Glitches MX</div>
+    <nav>
+      <button class="active" data-tab="radar">Radar en vivo</button>
+      <button data-tab="health">Salud de tiendas</button>
+      <button data-tab="flights">Vuelos Error Fares</button>
+      <button data-tab="config">Configuración</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="kpis">
+      <div class="kpi"><div class="label">SKUs Monitoreados</div><div class="value" id="kpi-products">—</div></div>
+      <div class="kpi"><div class="label">Historial de Precios</div><div class="value" id="kpi-history">—</div></div>
+      <div class="kpi"><div class="label">Anomalías</div><div class="value" id="kpi-anomalies">—</div></div>
+      <div class="kpi"><div class="label">Vuelos MX</div><div class="value" id="kpi-flights">—</div></div>
+    </section>
+
+    <section id="tab-radar" class="card">
+      <div class="card-head">
+        <strong>Anomalías detectadas & Escudo Profeco</strong>
+        <button class="btn" onclick="loadAll()">Actualizar</button>
+      </div>
+      <div id="radar-body"></div>
+    </section>
+
+    <section id="tab-health" class="card hidden">
+      <div class="card-head">
+        <strong>Salud de tiendas (store_health)</strong>
+        <span class="mono" id="health-summary"></span>
+      </div>
+      <div id="health-body"></div>
+    </section>
+
+    <section id="tab-flights" class="card hidden">
+      <div class="card-head">
+        <strong>Error Fares relevantes desde México</strong>
+        <span class="mono">MEX · NLU · TLC · CUN · GDL · MTY · MID</span>
+      </div>
+      <div id="flights-body"></div>
+    </section>
+
+    <section id="tab-config" class="card hidden">
+      <div class="card-head">
+        <strong>Tiendas, categorías activas y umbrales ($0)</strong>
+      </div>
+      <div id="config-body"></div>
+    </section>
+  </main>
+
+  <script>
+    const mxn = v => v == null ? '—' : new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(v);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    document.querySelectorAll('nav button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        ['radar','health','flights','config'].forEach(t => {
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        });
+      });
+    });
+
+    async function fetchJson(url) {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }
+
+    async function loadAll() {
+      try {
+        const [summary, anomalies, health, flights] = await Promise.all([
+          fetchJson('/api/summary'),
+          fetchJson('/api/anomalies'),
+          fetchJson('/api/health'),
+          fetchJson('/api/flights'),
+        ]);
+        const c = summary.counts || {};
+        document.getElementById('kpi-products').textContent = (c.products ?? 0).toLocaleString('es-MX');
+        document.getElementById('kpi-history').textContent = (c.price_history ?? 0).toLocaleString('es-MX');
+        document.getElementById('kpi-anomalies').textContent = (c.anomalies ?? 0).toLocaleString('es-MX');
+        document.getElementById('kpi-flights').textContent = (c.flight_deals ?? 0).toLocaleString('es-MX');
+
+        renderRadar(anomalies.items || []);
+        renderHealth(health.items || []);
+        renderFlights(flights.items || []);
+
+        try {
+          const cfg = await fetchJson('/api/config');
+          renderConfig(cfg);
+        } catch {
+          document.getElementById('config-body').innerHTML =
+            '<div class="empty">En Cloudflare Pages, la configuración activa se gestiona en <code>config/stores.yaml</code> del repositorio.</div>';
+        }
+      } catch (err) {
+        document.getElementById('radar-body').innerHTML = `<div class="empty">Error cargando API: ${esc(err.message)}</div>`;
+      }
+    }
+
+    function renderRadar(items) {
+      const el = document.getElementById('radar-body');
+      if (!items.length) {
+        el.innerHTML = '<div class="empty">Sin anomalías registradas aún. Ejecuta corridas periódicas para acumular historial de precios.</div>';
+        return;
+      }
+      el.innerHTML = `<table>
+        <thead><tr>
+          <th>Tienda / Cat</th><th>Producto</th><th>Precio</th><th>Score / IA</th><th>Motivo</th><th>Acciones</th>
+        </tr></thead>
+        <tbody>${items.map(a => {
+          const aiBadge = a.ai_evaluated
+            ? (a.ai_is_glitch ? `<span class="badge ok">IA ${a.ai_confidence}%</span>` : `<span class="badge err">Descartado ${a.ai_confidence}%</span>`)
+            : `<span class="badge warn">Math ${a.math_score}</span>`;
+          const evBtn = a.evidence_dir
+            ? `<a class="btn" href="/${esc(a.evidence_dir)}/screenshot.png" target="_blank">🛡️ Evidencia</a>`
+            : '';
+          return `<tr>
+            <td><strong>${esc(a.store)}</strong><div class="mono">${esc(a.category)}</div></td>
+            <td>${esc(a.title)}<div class="mono" style="color:var(--muted)">${esc(a.detected_at)}</div></td>
+            <td><span class="price-now">${mxn(a.detected_price)}</span>${a.reference_price ? `<span class="price-ref">${mxn(a.reference_price)} (-${a.discount_pct ?? 0}%)</span>` : ''}</td>
+            <td>${aiBadge}</td>
+            <td>${esc(a.ai_reason || a.math_reasons)}</td>
+            <td><a class="btn" href="${esc(a.url)}" target="_blank">Comprar</a>${evBtn}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`;
+    }
+
+    function renderHealth(items) {
+      const okCount = items.filter(i => i.ok).length;
+      document.getElementById('health-summary').textContent = `${okCount}/${items.length} activas`;
+      const el = document.getElementById('health-body');
+      if (!items.length) { el.innerHTML = '<div class="empty">Sin registros de salud.</div>'; return; }
+      el.innerHTML = `<table>
+        <thead><tr><th>Estado</th><th>Tienda</th><th>Plataforma</th><th>HTTP</th><th>Items</th><th>Latencia</th><th>Última corrida</th></tr></thead>
+        <tbody>${items.map(h => {
+          const badge = h.ok
+            ? (h.items_extracted > 0 ? '<span class="badge ok">VERDE</span>' : '<span class="badge warn">VACÍO</span>')
+            : '<span class="badge err">ROJO</span>';
+          return `<tr>
+            <td>${badge}</td>
+            <td><strong>${esc(h.store)}</strong>${h.error_message ? `<div class="mono" style="color:var(--red)">${esc(h.error_message)}</div>` : ''}</td>
+            <td><span class="badge info">${esc(h.platform)}</span></td>
+            <td class="mono">${esc(h.http_status ?? 'ERR')}</td>
+            <td class="mono">${esc(h.items_extracted)}</td>
+            <td class="mono">${esc(h.response_ms)} ms</td>
+            <td class="mono">${esc(h.checked_at)}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`;
+    }
+
+    function renderFlights(items) {
+      const el = document.getElementById('flights-body');
+      if (!items.length) { el.innerHTML = '<div class="empty">Sin Error Fares relevantes para México en los feeds actuales.</div>'; return; }
+      el.innerHTML = `<table>
+        <thead><tr><th>Fuente</th><th>Aeropuertos</th><th>Tarifa / Título</th><th>Acción</th></tr></thead>
+        <tbody>${items.map(f => `<tr>
+          <td><span class="badge info">${esc(f.source)}</span></td>
+          <td class="mono">${esc(f.origin_airports || 'MX')}</td>
+          <td><strong>${esc(f.title)}</strong><div style="color:var(--muted);font-size:12px">${esc((f.summary || '').slice(0, 160))}</div></td>
+          <td><a class="btn" href="${esc(f.url)}" target="_blank">Ver vuelo</a></td>
+        </tr>`).join('')}</tbody>
+      </table>`;
+    }
+
+    function renderConfig(cfg) {
+      const stores = cfg.stores || [];
+      const g = cfg.global || {};
+      document.getElementById('config-body').innerHTML = `
+        <div style="padding:14px 18px;border-bottom:1px solid var(--border);color:var(--muted);font-size:13px">
+          Página 1: <strong>${g.page_size}</strong> items · Pausas: <strong>${g.min_delay_sec}–${g.max_delay_sec}s</strong> ·
+          Umbral alerta IA Telegram: <strong>&ge;75</strong> · Escudo Profeco: <strong>&ge;80</strong>
+        </div>
+        <table>
+          <thead><tr><th>Tienda</th><th>Plataforma</th><th>URL</th><th>Categorías / Colecciones</th></tr></thead>
+          <tbody>${stores.map(s => {
+            const cats = (s.categories || s.collections || []).map(c => c.name).join(', ');
+            return `<tr>
+              <td><strong>${esc(s.name)}</strong> <span class="mono" style="color:var(--muted)">(${esc(s.id)})</span></td>
+              <td><span class="badge info">${esc(s.platform)}</span></td>
+              <td class="mono">${esc(s.base_url)}</td>
+              <td>${esc(cats)}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>`;
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>
