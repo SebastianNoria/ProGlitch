@@ -32,6 +32,16 @@ def compute_time_expanded_optimal_routes(
     """
     all_dests = set(europe_airports) | set(south_america_airports)
     hub_codes = list(bridge_hubs.keys())
+    mx_bridges = {"CUN", "GDL", "MTY"}
+    eu_bridges = {"MAD", "LIS"}
+
+    def _bridge_type(hub_code: str) -> str:
+        first_hub = hub_code.split("→")[0]
+        if first_hub in mx_bridges:
+            return "mx"
+        if first_hub in eu_bridges:
+            return "eu"
+        return "latam"
 
     def _city(code: str) -> str:
         return europe_airports.get(code) or south_america_airports.get(code) or bridge_hubs.get(code) or code
@@ -92,6 +102,7 @@ def compute_time_expanded_optimal_routes(
     # =========================================================================
     for o in origins:
         for h in hub_codes:
+            bt = _bridge_type(h)
             for d, b_buckets in bridge.get(h, {}).items():
                 if d == h or d not in all_dests:
                     continue
@@ -112,10 +123,13 @@ def compute_time_expanded_optimal_routes(
                         if (prev and len(prev) == 4)
                         else (prev[4].get("sp") if (prev and len(prev) >= 5 and isinstance(prev[4], dict)) else None)
                     )
+                    eu_cut = 14800 if bt in ("mx", "latam") else 10800
+                    sa_cut = 7800 if bt in ("mx", "latam") else 4800
                     if prev is None or total < prev[1]:
                         save = (single_price - total) if (single_price and single_price > total) else 0
                         via_obj = {
                             "h": h,
+                            "bt": bt,
                             "hops": 1,
                             "ov": ov,
                             "l1": [leg1[0], int(leg1[1]), leg1[2]],
@@ -130,11 +144,12 @@ def compute_time_expanded_optimal_routes(
                         combo_carrier = f"{leg1[2]}+{leg2[2]}".strip("+")
                         sm["ida"][dep2] = [dep2, total, combo_carrier, -2, via_obj]
                         total_self_transfer_wins += 1
-                        if save >= 1200 or (region == "Europa" and total <= 10800) or (region == "Sudamérica" and total <= 4800):
+                        if save >= 800 or (region == "Europa" and total <= eu_cut) or (region == "Sudamérica" and total <= sa_cut):
                             self_transfer_highlights.append({
                                 "mode": "ida",
                                 "orig": o,
                                 "hub": h,
+                                "bt": bt,
                                 "dest": d,
                                 "city": dest_city,
                                 "region": region,
@@ -167,6 +182,7 @@ def compute_time_expanded_optimal_routes(
                         save = (single_price - total) if (single_price and single_price > total) else 0
                         via_obj = {
                             "h": h,
+                            "bt": bt,
                             "hops": 1,
                             "ov": ov,
                             "l1": [leg1[0], int(leg1[1]), leg1[2]],
@@ -203,6 +219,7 @@ def compute_time_expanded_optimal_routes(
                         save = (single_price - total) if (single_price and single_price > total) else 0
                         via_obj = {
                             "h": h,
+                            "bt": bt,
                             "hops": 1,
                             "ov": ov1 + ov2,
                             "l1": [leg_out[0], leg_back[0], feeder_rt_price, f"{leg_out[2]}/{leg_back[2]}".strip("/")],
@@ -213,11 +230,12 @@ def compute_time_expanded_optimal_routes(
                         combo_carrier = f"{leg_out[2]}+{br_rt[3]}".strip("+")
                         sm["redondo"][k] = [rt_dep, rt_ret, total, combo_carrier, -2, via_obj]
                         total_self_transfer_wins += 1
-                        if save >= 2000 or (region == "Europa" and total <= 17500) or (region == "Sudamérica" and total <= 9000):
+                        if save >= 1500 or (region == "Europa" and total <= 22000) or (region == "Sudamérica" and total <= 11000):
                             self_transfer_highlights.append({
                                 "mode": "redondo",
                                 "orig": o,
                                 "hub": h,
+                                "bt": bt,
                                 "dest": d,
                                 "city": dest_city,
                                 "region": region,
@@ -276,6 +294,7 @@ def compute_time_expanded_optimal_routes(
                         )
                         save = (single_price - total) if (single_price and single_price > total) else 0
                         hub_chain = f"{h1}→{h2}"
+                        bt_chain = _bridge_type(hub_chain)
                         legs_3 = [
                             leg1_full,
                             leg2_full,
@@ -283,6 +302,7 @@ def compute_time_expanded_optimal_routes(
                         ]
                         via_obj = {
                             "h": hub_chain,
+                            "bt": bt_chain,
                             "hops": 2,
                             "ov": ov1 + best_ov2,
                             "l1": [leg1_full[2], leg1_full[3], leg1_full[4]],
@@ -295,11 +315,12 @@ def compute_time_expanded_optimal_routes(
                         sm["ida"][dep3] = [dep3, total, combo_carrier, -2, via_obj]
                         total_self_transfer_wins += 1
                         total_two_hop_wins += 1
-                        if save >= 1500 or (region == "Europa" and total <= 10500) or (region == "Sudamérica" and total <= 4800):
+                        if save >= 1000 or (region == "Europa" and total <= 14500) or (region == "Sudamérica" and total <= 7500):
                             self_transfer_highlights.append({
                                 "mode": "ida",
                                 "orig": o,
                                 "hub": hub_chain,
+                                "bt": bt_chain,
                                 "dest": d,
                                 "city": dest_city,
                                 "region": region,
@@ -376,7 +397,6 @@ def compute_time_expanded_optimal_routes(
 
     for region_name, gateways, max_budget in (("Europa", eu_gateways, 18500), ("Sudamérica", sa_gateways, 9500)):
         for o in origins:
-            # Best outbound to each gateway
             out_best: list[tuple[int, str, str, list[Any]]] = []
             for d1 in gateways:
                 sm1 = single_maps[o].get(d1)
@@ -422,18 +442,23 @@ def compute_time_expanded_optimal_routes(
                             "via_ret": item_ret[4]["h"] if (len(item_ret) >= 5 and isinstance(item_ret[4], dict)) else None,
                         })
 
-    # Rank and deduplicate highlights
+    # Balanced quotas across bridge strategies so MX->MX->Dest and MX->LatAm->Dest
+    # are NEVER crowded out by MX->Europa->Europa!
+    quotas = {"mx": 30, "latam": 30, "eu": 25}
+    counts = {"mx": 0, "latam": 0, "eu": 0}
     seen_hl: set[tuple[str, str, str, str, str]] = set()
     ranked_hl: list[dict[str, Any]] = []
     self_transfer_highlights.sort(key=lambda x: (-int(x.get("save") or 0), int(x.get("total") or 999999)))
     for item in self_transfer_highlights:
+        bt_key = item.get("bt") or _bridge_type(item.get("hub", ""))
+        if counts.get(bt_key, 0) >= quotas.get(bt_key, 25):
+            continue
         key = (item["mode"], item["orig"], item["hub"], item["dest"], item["dep"][:7])
         if key in seen_hl:
             continue
         seen_hl.add(key)
+        counts[bt_key] = counts.get(bt_key, 0) + 1
         ranked_hl.append(item)
-        if len(ranked_hl) >= 60:
-            break
 
     # Rank Error Fares by lowest Z-score & highest drop_pct
     seen_gf: set[tuple[str, str, str]] = set()

@@ -731,6 +731,15 @@
           <button class="seg-btn" data-tk="single" type="button">1 boleto</button>
         </div>
 
+        <div class="select-wrap" title="Elige dónde hacer la escala armada">
+          <select class="lg-select" id="fBridge" aria-label="Tipo de puente">
+            <option value="all">Puente: Todos (12 hubs)</option>
+            <option value="mx">MX → MX → Destino (CUN/GDL/MTY)</option>
+            <option value="latam">MX → LatAm/Caribe → Destino (PTY/BOG/SJO/PUJ/HAV)</option>
+            <option value="eu">MX → Europa → Europa (MAD/LIS)</option>
+          </select>
+        </div>
+
         <div class="select-wrap" title="Penalización λ por noche de escala en puente">
           <select class="lg-select" id="fLambda" aria-label="Costo por noche de escala">
             <option value="0">Noche puente: $0</option>
@@ -813,6 +822,7 @@
       hubOrigins: new Set(savedHub && savedHub.length ? savedHub : ALL_HUB),
       fReg: 'all',
       fTicket: 'all',      // 'all' | 'st' | 'single'
+      fBridge: 'all',      // 'all' | 'mx' | 'latam' | 'eu'
       fLambda: 0,          // Overnight penalty per layover night (MXN)
       stTab: 'st',         // 'st' | 'oj' | 'gf'
       fQ: '',
@@ -822,9 +832,19 @@
     };
 
     const HUB_NAMES = {
-      CUN: 'Cancún', BOG: 'Bogotá', PTY: 'Panamá', SJO: 'San José',
+      CUN: 'Cancún', GDL: 'Guadalajara', MTY: 'Monterrey',
+      PTY: 'Panamá', BOG: 'Bogotá', SJO: 'San José', PUJ: 'Punta Cana', HAV: 'La Habana',
       LIM: 'Lima', SAO: 'São Paulo', MAD: 'Madrid', LIS: 'Lisboa'
     };
+    const MX_BRIDGES = new Set(['CUN', 'GDL', 'MTY']);
+    const EU_BRIDGES = new Set(['MAD', 'LIS']);
+    function bridgeTypeOf(hubStr, bt) {
+      if (bt) return bt;
+      const first = String(hubStr || '').split('→')[0];
+      if (MX_BRIDGES.has(first)) return 'mx';
+      if (EU_BRIDGES.has(first)) return 'eu';
+      return 'latam';
+    }
 
     const ARCH_CATS = {
       oldmoney: new Set(['ropa_lujo', 'relojeria', 'lentes', 'skincare']),
@@ -1153,6 +1173,12 @@
       renderFlightExplorer();
     });
 
+    document.getElementById('fBridge').addEventListener('change', (e) => {
+      S.fBridge = e.target.value;
+      S.fMonth = null;
+      renderFlightExplorer();
+    });
+
     document.getElementById('fLambda').addEventListener('change', (e) => {
       S.fLambda = Number(e.target.value || 0);
       renderFlightExplorer();
@@ -1236,6 +1262,7 @@
       const list = (S.cal.self_transfer_highlights || []).filter((x) => {
         if (!S.hubOrigins.has(x.orig)) return false;
         if (S.fReg !== 'all' && x.region !== S.fReg) return false;
+        if (S.fBridge !== 'all' && bridgeTypeOf(x.hub, x.bt) !== S.fBridge) return false;
         if (S.fQ && !(x.city + ' ' + x.dest + ' ' + x.hub).toLowerCase().includes(S.fQ)) return false;
         return true;
       });
@@ -1303,6 +1330,9 @@
 
             if (S.fTicket === 'st' && !isST) continue;
             if (S.fTicket === 'single' && isST) continue;
+            if (S.fBridge !== 'all') {
+              if (!isST || bridgeTypeOf(via.h, via.bt) !== S.fBridge) continue;
+            }
 
             const effPrice = isST ? (rawPrice + Number(via.ov || 0) * S.fLambda) : rawPrice;
             if (!byDay[dep] || effPrice < byDay[dep].effPrice) {

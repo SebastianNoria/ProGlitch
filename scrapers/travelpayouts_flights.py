@@ -16,12 +16,19 @@ from notifier.telegram import TelegramNotifier
 # EXCLUSIVAMENTE los 5 aeropuertos pedidos por el usuario
 MX_ORIGINS = ["MEX", "NLU", "TLC", "QRO", "MID"]
 
-# 8 Hubs puente 100% SIN VISA EUA para armar escalas por separado (1 o 2 saltos C^(1)/C^(2))
+# 12 Hubs puente 100% SIN VISA EUA agrupados por estrategia:
+#   MX -> MX -> Destino:     CUN, GDL, MTY
+#   MX -> LatAm -> Destino:  PTY, BOG, SJO, PUJ, HAV, LIM, SAO
+#   MX -> Europa -> Europa:  MAD, LIS
 BRIDGE_HUBS: dict[str, str] = {
     "CUN": "Cancún",
-    "BOG": "Bogotá",
+    "GDL": "Guadalajara",
+    "MTY": "Monterrey",
     "PTY": "Panamá",
+    "BOG": "Bogotá",
     "SJO": "San José",
+    "PUJ": "Punta Cana",
+    "HAV": "La Habana",
     "LIM": "Lima",
     "SAO": "São Paulo",
     "MAD": "Madrid",
@@ -30,12 +37,16 @@ BRIDGE_HUBS: dict[str, str] = {
 
 # Destinos prioritarios desde cada hub puente para barrido mensual profundo
 BRIDGE_LONGHAUL_TOP: dict[str, list[str]] = {
-    "CUN": ["MAD", "PAR", "LON", "FRA", "LIS", "MIL", "ROM", "AMS", "BCN", "IST", "ZRH", "BRU", "BOG", "PTY"],
-    "BOG": ["LIM", "BUE", "SCL", "SAO", "RIO", "MVD", "UIO", "CUZ", "MAD", "BCN"],
-    "PTY": ["BUE", "SCL", "SAO", "RIO", "LIM", "MVD", "UIO", "BOG"],
-    "SJO": ["BOG", "LIM", "MAD", "PAR", "AMS", "ZRH"],
-    "LIM": ["BUE", "SCL", "SAO", "RIO", "MVD", "CUZ", "MAD"],
-    "SAO": ["BUE", "SCL", "MVD", "RIO", "LIS", "MAD", "PAR", "ROM"],
+    "CUN": ["MAD", "PAR", "LON", "FRA", "LIS", "MIL", "ROM", "AMS", "BCN", "IST", "ZRH", "BRU", "BOG", "PTY", "LIM", "BUE"],
+    "GDL": ["MAD", "BCN", "PAR", "LON", "BOG", "PTY", "LIM"],
+    "MTY": ["MAD", "BCN", "PAR", "AMS", "BOG", "PTY", "LIM"],
+    "PTY": ["MAD", "PAR", "AMS", "IST", "BUE", "SCL", "SAO", "RIO", "LIM", "MVD", "UIO", "BOG"],
+    "BOG": ["MAD", "BCN", "PAR", "LON", "LIM", "BUE", "SCL", "SAO", "RIO", "MVD", "UIO", "CUZ"],
+    "SJO": ["MAD", "PAR", "AMS", "ZRH", "FRA", "BOG", "LIM", "PTY"],
+    "PUJ": ["MAD", "PAR", "LON", "FRA", "LIS", "MIL", "ZRH", "BRU", "BOG", "LIM"],
+    "HAV": ["MAD", "PAR", "FRA", "MIL", "IST", "BOG", "LIM"],
+    "LIM": ["MAD", "PAR", "AMS", "BUE", "SCL", "SAO", "RIO", "MVD", "CUZ"],
+    "SAO": ["LIS", "MAD", "PAR", "ROM", "MIL", "BUE", "SCL", "MVD", "RIO"],
     "MAD": ["PAR", "LON", "ROM", "MIL", "AMS", "BER", "VIE", "ATH", "BUD", "DUB", "LIS"],
     "LIS": ["PAR", "LON", "ROM", "MIL", "AMS", "BER", "MAD"],
 }
@@ -488,10 +499,14 @@ class TravelpayoutsFlightsMonitor:
                 jobs.append(("NLU", dest, m, "vuelta", "direct"))
                 jobs.append(("QRO", dest, m, "ida", "direct"))
 
-        # 2B) Feeder legs: ALL 5 Mi Hub origins <-> CUN, BOG, PTY, SJO (next 6 months, ida + vuelta)
+        # 2B) Feeder legs: ALL 5 Mi Hub origins <-> MX hubs (CUN, GDL, MTY) + LatAm/Caribe hubs (PTY, BOG, SJO, PUJ, HAV)
         for o in MX_ORIGINS:
-            for h in ("CUN", "BOG", "PTY", "SJO"):
+            for h in ("CUN", "GDL", "MTY", "PTY", "BOG", "SJO"):
                 for m in months:
+                    jobs.append((o, h, m, "ida", "feeder"))
+                    jobs.append((o, h, m, "vuelta", "feeder"))
+            for h in ("PUJ", "HAV"):
+                for m in months[:4]:
                     jobs.append((o, h, m, "ida", "feeder"))
                     jobs.append((o, h, m, "vuelta", "feeder"))
 
