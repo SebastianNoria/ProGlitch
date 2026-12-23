@@ -223,7 +223,7 @@ def export_pages_json(
             "url": r["url"],
             "scraped_at": r["scraped_at"],
         }
-        for r in repo.get_recent_flights(50)
+        for r in repo.get_recent_flights(250)
     ]
 
     platform_map = {s["id"]: s.get("platform", "") for s in cfg.get("stores", [])}

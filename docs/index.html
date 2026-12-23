@@ -676,39 +676,22 @@
 
     <!-- TAB 2: VUELOS MX -> CUALQUIER AEROPUERTO EUROPA & SUDAMÉRICA -->
     <section id="panel-flights" class="panel">
-      <div class="lg-card flight-deck">
-        <div>
-          <h2>Radar Aéreo · Cualquier Aeropuerto de Europa y Sudamérica</h2>
-          <p>
-            Salidas desde <strong>MEX (AICM)</strong>, <strong>NLU (AIFA)</strong>, <strong>TLC (Toluca)</strong>, <strong>QRO (Querétaro)</strong> y <strong>MID (Mérida)</strong>. Feeds directos de error fares (Vuelax MX, Fly4Free, Travel-Dealz, The Flight Deal) + exploradores abiertos de mes barato.
-          </p>
+      <div class="lg-card toolbar">
+        <div class="seg" id="fOrigPills">
+          <button class="seg-btn on" data-orig="all" type="button">Todos (5)</button>
+          <button class="seg-btn" data-orig="MEX" type="button">MEX · AICM</button>
+          <button class="seg-btn" data-orig="NLU" type="button">NLU · AIFA</button>
+          <button class="seg-btn" data-orig="TLC" type="button">TLC · Toluca</button>
+          <button class="seg-btn" data-orig="QRO" type="button">QRO · Querétaro</button>
+          <button class="seg-btn" data-orig="MID" type="button">MID · Mérida</button>
         </div>
-        <div class="flight-bar">
-          <div class="select-wrap">
-            <select class="lg-select" id="fOrigin" aria-label="Origen">
-              <option value="MEX">MEX — CDMX (AICM)</option>
-              <option value="NLU">NLU — AIFA</option>
-              <option value="TLC">TLC — Toluca</option>
-              <option value="QRO">QRO — Querétaro</option>
-              <option value="MID">MID — Mérida</option>
-              <option value="CUN">CUN — Cancún (Hub Low-Cost EU)</option>
-            </select>
-          </div>
-          <button class="btn-glass btn-cart" id="btnEuGF" type="button">Todo Europa 365d · Google Flights ↗</button>
-          <button class="btn-glass btn-cart" id="btnSaGF" type="button">Todo Sudamérica 365d · Google Flights ↗</button>
-          <button class="btn-glass" id="btnSkyAll" type="button">Skyscanner Mes Más Barato ↗</button>
-          <button class="btn-glass" id="btnKayakAll" type="button">Kayak Explore ↗</button>
+        <div class="seg" id="fRegPills">
+          <button class="seg-btn on" data-reg="all" type="button">Europa + Sudamérica</button>
+          <button class="seg-btn" data-reg="Europa" type="button">Solo Europa</button>
+          <button class="seg-btn" data-reg="Sudamérica" type="button">Solo Sudamérica</button>
         </div>
-        <div class="flight-bar" style="padding-top:4px;border-top:1px solid var(--glass-border-soft);">
-          <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--t3);text-transform:uppercase;letter-spacing:0.06em;">Low-Cost / Charter Directas:</span>
-          <a class="btn-glass" href="https://www.iberojet.com/es" target="_blank" rel="noopener">Iberojet (CUN→MAD) ↗</a>
-          <a class="btn-glass" href="https://www.w2fly.es/es-mx" target="_blank" rel="noopener">World2Fly (CUN→MAD) ↗</a>
-          <a class="btn-glass" href="https://www.frenchbee.com/en" target="_blank" rel="noopener">French Bee (París ORY) ↗</a>
-          <a class="btn-glass" href="https://flynorse.com" target="_blank" rel="noopener">Norse Atlantic (EU) ↗</a>
-          <a class="btn-glass" href="https://www.flylevel.com/es/" target="_blank" rel="noopener">LEVEL (Barcelona) ↗</a>
-          <a class="btn-glass" href="https://www.arajet.com/es" target="_blank" rel="noopener">Arajet (NLU→SA) ↗</a>
-          <a class="btn-glass" href="https://www.wingo.com/" target="_blank" rel="noopener">Wingo (Colombia) ↗</a>
-        </div>
+        <input class="lg-search" id="fSearch" type="search" placeholder="Buscar ciudad o aeropuerto (ej. París, Madrid, Lima, Bogotá)..." />
+        <span class="row-count" id="flightsMeta">—</span>
       </div>
 
       <div class="lg-card sheet">
@@ -783,7 +766,7 @@
   </div>
 
   <script>
-    const S = { data: null, tab: 'radar', arch: 'all', tier: 'all', cat: 'all', sort: 'priority', q: '', vert: 'apple' };
+    const S = { data: null, tab: 'radar', arch: 'all', tier: 'all', cat: 'all', sort: 'priority', q: '', fOrig: 'all', fReg: 'all', fQ: '', vert: 'apple' };
     const ARCH_CATS = {
       oldmoney: new Set(['ropa_lujo', 'relojeria', 'lentes', 'skincare']),
       casa: new Set(['electrodomesticos', 'lavadoras', 'refrigeradores', 'parrillas', 'pantallas', 'hogar', 'herramientas']),
@@ -835,29 +818,28 @@
     document.getElementById('sortBy').addEventListener('change', (e) => { S.sort = e.target.value; renderDeals(); });
     document.getElementById('searchInput').addEventListener('input', (e) => { S.q = e.target.value.trim().toLowerCase(); renderDeals(); });
 
+    document.querySelectorAll('#fOrigPills .seg-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        S.fOrig = b.dataset.orig;
+        document.querySelectorAll('#fOrigPills .seg-btn').forEach((x) => x.classList.toggle('on', x === b));
+        renderFlights();
+      });
+    });
+    document.querySelectorAll('#fRegPills .seg-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        S.fReg = b.dataset.reg;
+        document.querySelectorAll('#fRegPills .seg-btn').forEach((x) => x.classList.toggle('on', x === b));
+        renderFlights();
+      });
+    });
+    document.getElementById('fSearch').addEventListener('input', (e) => { S.fQ = e.target.value.trim().toLowerCase(); renderFlights(); });
+
     document.querySelectorAll('#vertPills .seg-btn').forEach((b) => {
       b.addEventListener('click', () => {
         S.vert = b.dataset.vert;
         document.querySelectorAll('#vertPills .seg-btn').forEach((x) => x.classList.toggle('on', x === b));
         renderCatalog();
       });
-    });
-
-    document.getElementById('btnEuGF').addEventListener('click', () => {
-      const o = document.getElementById('fOrigin').value;
-      window.open(`https://www.google.com/travel/explore?q=Flights%20from%20${o}%20to%20Europe&curr=MXN`, '_blank', 'noopener');
-    });
-    document.getElementById('btnSaGF').addEventListener('click', () => {
-      const o = document.getElementById('fOrigin').value;
-      window.open(`https://www.google.com/travel/explore?q=Flights%20from%20${o}%20to%20South%20America&curr=MXN`, '_blank', 'noopener');
-    });
-    document.getElementById('btnSkyAll').addEventListener('click', () => {
-      const o = document.getElementById('fOrigin').value.toLowerCase();
-      window.open(`https://www.skyscanner.com.mx/transporte/vuelos-desde/${o}/?oym=cheapest&rtn=1`, '_blank', 'noopener');
-    });
-    document.getElementById('btnKayakAll').addEventListener('click', () => {
-      const o = document.getElementById('fOrigin').value;
-      window.open(`https://www.kayak.com.mx/explore/${o}-anywhere?currency=MXN`, '_blank', 'noopener');
     });
 
     const rankOf = (t) => t === 'error_humano' ? 0 : t === 'remate_fuerte' ? 1 : 2;
@@ -914,16 +896,21 @@
     }
 
     function renderFlights() {
-      const list = ((S.data && S.data.flights) || []).slice();
+      const all = (S.data && S.data.flights) || [];
+      document.getElementById('b-flights').textContent = all.length;
+      let list = all.slice();
+      if (S.fOrig !== 'all') list = list.filter((f) => String(f.origin_airports || '').startsWith(S.fOrig));
+      if (S.fReg !== 'all') list = list.filter((f) => String(f.origin_airports || '').includes(S.fReg));
+      if (S.fQ) list = list.filter((f) => (f.title + ' ' + f.origin_airports + ' ' + f.summary).toLowerCase().includes(S.fQ));
       const priceOf = (f) => {
         const m = String(f.title || '').match(/\$([\d,]+)/);
         return m ? Number(m[1].replace(/,/g, '')) : 999999;
       };
       list.sort((a, b) => priceOf(a) - priceOf(b));
-      document.getElementById('b-flights').textContent = list.length;
+      document.getElementById('flightsMeta').textContent = `${list.length} RUTAS 365D`;
       const body = document.getElementById('flightsBody');
       if (!list.length) {
-        body.innerHTML = '<tr><td colspan="4" class="empty">Sin tarifas RSS nuevas en esta ventana. Usa los exploradores abiertos a Todo Europa / Todo Sudamérica arriba.</td></tr>';
+        body.innerHTML = '<tr><td colspan="4" class="empty">Sin rutas registradas para este filtro en el barrido actual de 365 días.</td></tr>';
         return;
       }
       body.innerHTML = list.map((f) => `
@@ -931,7 +918,7 @@
           <td><span class="chip ${String(f.origin_airports).includes('Europa') ? 'blue' : 'green'}">${esc(f.origin_airports)}</span></td>
           <td><div class="a-name">${esc(f.title)}</div></td>
           <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t3)">${esc(f.source)}</td>
-          <td class="num"><a class="btn-glass" href="${esc(f.url)}" target="_blank" rel="noopener">Ver ↗</a></td>
+          <td class="num"><a class="btn-glass btn-cart" href="${esc(f.url)}" target="_blank" rel="noopener">Ver Vuelo ↗</a></td>
         </tr>`).join('');
     }
 
