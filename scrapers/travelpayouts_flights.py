@@ -56,14 +56,19 @@ KEY_EU_HUBS = ["MAD", "BCN", "PAR", "CDG", "ORY", "LON", "FCO", "AMS", "FRA", "L
 KEY_SA_HUBS = ["BOG", "MDE", "CTG", "LIM", "EZE", "SCL", "GRU", "GIG", "UIO", "MVD"]
 
 
+# Aerolíneas estadounidenses (hacen escala obligatoria en EE.UU. -> REQUIEREN VISA EUA -> EXCLUIDAS)
+US_CARRIERS = {"AA", "UA", "DL", "NK", "F9", "B6", "WN", "AS", "HA", "SY", "G4", "MX_US"}
+# Aerolíneas canadienses (requieren eTA canadiense, no visa EUA — se etiquetan claro)
+CANADA_CARRIERS = {"AC", "WS", "TS", "F8", "PD"}
+# Aerolíneas que vuelan directo o vía Panamá/Colombia/Rep. Dominicana/Europa SIN visa EUA
+NO_US_VISA_CARRIERS = {"AM", "IB", "AF", "KL", "LH", "BA", "TK", "UX", "EK", "AV", "CM", "LA", "DM", "VB", "Y4", "P5", "E9", "2W", "BF", "TP", "AZ", "LX", "OS", "AY"}
+
+
 class TravelpayoutsFlightsMonitor:
     """
     365-day full-year flight sweep exclusively from MEX, NLU, TLC, QRO, MID
-    to ALL European (79) and South American (47) airports across all airlines (including low-cost).
-    Combines:
-      1) /aviasales/v3/prices_for_dates (cheapest across all dates & airlines)
-      2) /v2/prices/latest (up to 1,000 cheapest annual fares per origin)
-      3) /v1/prices/monthly (365-day monthly minimum per key hub)
+    to ALL European (79) and South American (47) airports — STRICTLY EXCLUDING US carriers
+    so no itinerary requires a US transit visa.
     """
 
     def __init__(self) -> None:
@@ -95,6 +100,13 @@ class TravelpayoutsFlightsMonitor:
         airline: str,
     ) -> None:
         if price <= 0:
+            return
+        code = str(airline or "").upper().strip()
+        # Strict Sin-Visa-EUA filter: drop all US airlines (always transit via US hubs)
+        if code in US_CARRIERS:
+            return
+        # Also drop Canadian carriers since Mexicans need eTA/visa for Canada transit too
+        if code in CANADA_CARRIERS:
             return
         key = (orig, dest)
         prev = best_map.get(key)
@@ -265,9 +277,9 @@ class TravelpayoutsFlightsMonitor:
             airline = entry["airline"]
             is_glitch_fare = price <= entry["glitch_cutoff"]
 
-            tag = "🔥 GANGA 365D" if is_glitch_fare else "Mínimo 365d"
+            tag = "🔥 GANGA 365D" if is_glitch_fare else "Sin Visa EUA · 365d"
             date_lbl = f"{dep_at} a {ret_at}" if ret_at else dep_at
-            title = f"{tag}: {orig} → {city} ({dest}) ${price:,.0f} MXN redondo ({airline or 'All-Airlines'} · {date_lbl})"
+            title = f"{tag}: {orig} → {city} ({dest}) ${price:,.0f} MXN redondo ({airline or 'Directo/Sin EUA'} · {date_lbl})"
             gflights_url = (
                 f"https://www.google.com/travel/flights?q=Flights%20from%20{orig}%20to%20{dest}"
                 f"%20on%20{dep_at}" + (f"%20through%20{ret_at}" if ret_at else "") + "&curr=MXN"
