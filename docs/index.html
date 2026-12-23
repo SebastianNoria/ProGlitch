@@ -572,14 +572,13 @@
 
       <nav class="nav-rail" aria-label="Navegación principal">
         <button class="nav-item active" data-tab="radar" type="button">Mercado <span class="nav-badge" id="b-radar">—</span></button>
-        <button class="nav-item" data-tab="community" type="button">Amazon / ML / Liverpool <span class="nav-badge" id="b-comm">—</span></button>
         <button class="nav-item" data-tab="flights" type="button">Vuelos EU / SA <span class="nav-badge" id="b-flights">—</span></button>
         <button class="nav-item" data-tab="catalog" type="button">Verticales</button>
         <button class="nav-item" data-tab="health" type="button">Tiendas <span class="nav-badge" id="b-health">—</span></button>
       </nav>
 
       <div class="clock">
-        <div><strong>LIVE</strong> · 0% MOCKS</div>
+        <div><strong>LIVE</strong> · 100% DIRECTO</div>
         <div id="stampUtc">—</div>
       </div>
     </header>
@@ -592,12 +591,12 @@
         <span class="kpi-foot">Anomalías verificadas</span>
       </div>
       <div class="lg-card kpi-tile">
-        <span class="kpi-top">Radar Amazon · ML · Retail</span>
-        <span class="kpi-num blue" id="k-comm">—</span>
-        <span class="kpi-foot">Ofertas en vivo comunidad</span>
+        <span class="kpi-top">Oportunidades ≥50%</span>
+        <span class="kpi-num blue" id="k-deals">—</span>
+        <span class="kpi-foot">Con stock real verificado</span>
       </div>
       <div class="lg-card kpi-tile">
-        <span class="kpi-top">Tiendas API Activas</span>
+        <span class="kpi-top">Tiendas Directas API</span>
         <span class="kpi-num green" id="k-stores">—</span>
         <span class="kpi-foot">1-Clic al carrito habilitado</span>
       </div>
@@ -608,7 +607,7 @@
       </div>
     </section>
 
-    <!-- TAB 1: MERCADO 81 TIENDAS -->
+    <!-- TAB 1: MERCADO TIENDAS DIRECTAS -->
     <section id="panel-radar" class="panel active">
       <div class="lg-card toolbar">
         <div class="seg" id="tierPills">
@@ -660,45 +659,13 @@
       </div>
     </section>
 
-    <!-- TAB 2: RADAR AMAZON / MERCADO LIBRE / LIVERPOOL / WALMART -->
-    <section id="panel-community" class="panel">
-      <div class="lg-card toolbar">
-        <div class="seg" id="commPills">
-          <button class="seg-btn on" data-comm="all" type="button">Todo Retail MX</button>
-          <button class="seg-btn" data-comm="glitch" type="button">Señales Glitch / Liquidación</button>
-          <button class="seg-btn" data-comm="amazon" type="button">Amazon</button>
-          <button class="seg-btn" data-comm="ml" type="button">Mercado Libre</button>
-          <button class="seg-btn" data-comm="skincare" type="button">Skincare / Belleza</button>
-        </div>
-        <input class="lg-search" id="commSearch" type="search" placeholder="Filtrar Amazon, Liverpool, Walmart, Sephora..." />
-        <span class="row-count" id="commMeta">—</span>
-      </div>
-
-      <div class="lg-card sheet">
-        <div class="sheet-scroll">
-          <table class="ledger">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Oferta / Tienda</th>
-                <th>Tipo</th>
-                <th class="num">Precio Detectado</th>
-                <th class="num">Acción</th>
-              </tr>
-            </thead>
-            <tbody id="commBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: VUELOS MX -> CUALQUIER AEROPUERTO EUROPA & SUDAMÉRICA -->
+    <!-- TAB 2: VUELOS MX -> CUALQUIER AEROPUERTO EUROPA & SUDAMÉRICA -->
     <section id="panel-flights" class="panel">
       <div class="lg-card flight-deck">
         <div>
           <h2>Radar Aéreo · Cualquier Aeropuerto de Europa y Sudamérica</h2>
           <p>
-            Salidas desde <strong>MEX (AICM)</strong>, <strong>NLU (AIFA)</strong>, <strong>TLC (Toluca)</strong>, <strong>QRO (Querétaro)</strong> y <strong>MID (Mérida)</strong>. Feeds en vivo (Vuelax MX, Promodescuentos Viajes, Fly4Free, Travel-Dealz, The Flight Deal) + exploradores abiertos de mes barato.
+            Salidas desde <strong>MEX (AICM)</strong>, <strong>NLU (AIFA)</strong>, <strong>TLC (Toluca)</strong>, <strong>QRO (Querétaro)</strong> y <strong>MID (Mérida)</strong>. Feeds directos de error fares (Vuelax MX, Fly4Free, Travel-Dealz, The Flight Deal) + exploradores abiertos de mes barato.
           </p>
         </div>
         <div class="flight-bar">
@@ -786,11 +753,11 @@
       </div>
     </section>
 
-    <footer>PROGLITCH · TERMINAL EN VIVO DE MÉXICO · 81 TIENDAS API + RADAR COMUNIDAD + VUELOS EU/SA</footer>
+    <footer>PROGLITCH · TERMINAL EN VIVO DE MÉXICO · 100% TIENDAS DIRECTAS + VUELOS EU/SA</footer>
   </div>
 
   <script>
-    const S = { data: null, tab: 'radar', tier: 'all', cat: 'all', sort: 'priority', q: '', comm: 'all', commQ: '', vert: 'apple' };
+    const S = { data: null, tab: 'radar', tier: 'all', cat: 'all', sort: 'priority', q: '', vert: 'apple' };
     const mxn = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { maximumFractionDigits: 0 });
     const esc = (v) => String(v || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
@@ -828,16 +795,6 @@
     document.getElementById('catFilter').addEventListener('change', (e) => { S.cat = e.target.value; renderDeals(); });
     document.getElementById('sortBy').addEventListener('change', (e) => { S.sort = e.target.value; renderDeals(); });
     document.getElementById('searchInput').addEventListener('input', (e) => { S.q = e.target.value.trim().toLowerCase(); renderDeals(); });
-
-    document.querySelectorAll('#commPills .seg-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        S.comm = b.dataset.comm;
-        document.querySelectorAll('#commPills .seg-btn').forEach((x) => x.className = 'seg-btn');
-        b.classList.add(S.comm === 'glitch' ? 'on-red' : 'on');
-        renderCommunity();
-      });
-    });
-    document.getElementById('commSearch').addEventListener('input', (e) => { S.commQ = e.target.value.trim().toLowerCase(); renderCommunity(); });
 
     document.querySelectorAll('#vertPills .seg-btn').forEach((b) => {
       b.addEventListener('click', () => {
@@ -916,44 +873,6 @@
       }).join('');
     }
 
-    function renderCommunity() {
-      const raw = (S.data && S.data.community_deals) || [];
-      let list = raw.slice();
-      if (S.comm === 'glitch') list = list.filter((x) => x.is_glitch_signal);
-      else if (S.comm === 'amazon') list = list.filter((x) => (x.merchant + ' ' + x.title).toLowerCase().includes('amazon'));
-      else if (S.comm === 'ml') list = list.filter((x) => (x.merchant + ' ' + x.title).toLowerCase().includes('mercado libre'));
-      else if (S.comm === 'skincare') list = list.filter((x) => x.category === 'skincare');
-      if (S.commQ) list = list.filter((x) => (x.title + ' ' + x.merchant + ' ' + x.summary).toLowerCase().includes(S.commQ));
-
-      document.getElementById('commMeta').textContent = `${list.length} OFERTAS EN VIVO`;
-      const body = document.getElementById('commBody');
-      if (!list.length) {
-        body.innerHTML = '<tr><td colspan="5" class="empty">Sin coincidencias en el radar comunidad para este filtro.</td></tr>';
-        return;
-      }
-      body.innerHTML = list.map((c, i) => {
-        const img = c.image_url
-          ? `<img src="${esc(c.image_url)}" alt="" loading="lazy" onerror="this.outerHTML='<span>MX</span>'" />`
-          : `<span>${esc(c.merchant.slice(0, 3))}</span>`;
-        return `
-          <tr>
-            <td class="idx">${String(i + 1).padStart(2, '0')}</td>
-            <td>
-              <div class="asset">
-                <div class="thumb-lens">${img}</div>
-                <div>
-                  <div class="a-name">${esc(c.title)}</div>
-                  <div class="a-meta"><b>${esc(c.merchant)}</b><span>·</span><span>${esc(c.category)}</span></div>
-                </div>
-              </div>
-            </td>
-            <td><span class="chip ${c.is_glitch_signal ? 'red' : 'blue'}">${c.is_glitch_signal ? 'Señal Glitch / Liquidación' : 'Radar Comunidad'}</span></td>
-            <td class="num"><span class="p-now">${c.price_mxn ? mxn(c.price_mxn) : 'Ver oferta'}</span></td>
-            <td class="num"><a class="btn-glass" href="${esc(c.url)}" target="_blank" rel="noopener">Abrir ↗</a></td>
-          </tr>`;
-      }).join('');
-    }
-
     function renderFlights() {
       const list = (S.data && S.data.flights) || [];
       document.getElementById('b-flights').textContent = list.length;
@@ -1003,13 +922,11 @@
       S.data = d;
 
       const errN = d.deals.filter((x) => x.tier === 'error_humano').length;
-      const commN = (d.community_deals || []).length;
       document.getElementById('k-errors').textContent = errN;
-      document.getElementById('k-comm').textContent = commN;
+      document.getElementById('k-deals').textContent = d.deals.length;
       document.getElementById('k-stores').textContent = `${d.stores_ok}/${d.stores_total}`;
       document.getElementById('k-skus').textContent = Number(d.counts.products || 0).toLocaleString('es-MX');
       document.getElementById('b-radar').textContent = d.deals.length;
-      document.getElementById('b-comm').textContent = commN;
       document.getElementById('stampUtc').textContent = d.generated_at_utc.replace('T', ' ').replace('+00:00', ' UTC');
 
       const cats = [...new Set(d.deals.map((x) => x.category))].sort();
@@ -1022,7 +939,6 @@
       });
 
       renderDeals();
-      renderCommunity();
       renderFlights();
       renderCatalog();
       renderHealth();

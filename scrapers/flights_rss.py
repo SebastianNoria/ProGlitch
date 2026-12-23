@@ -12,7 +12,6 @@ from notifier.telegram import TelegramNotifier
 
 DEFAULT_FLIGHT_FEEDS = [
     ("vuelax_mx", "https://vuelax.com/feed/"),
-    ("promodescuentos_viajes", "https://www.promodescuentos.com/rss/grupo/viajes"),
     ("fly4free", "https://www.fly4free.com/flights/flight-deals/feed/"),
     ("travel_dealz", "https://travel-dealz.com/feed/"),
     ("theflightdeal", "https://www.theflightdeal.com/feed/"),
