@@ -1,847 +1,873 @@
-# Radar de Glitches MX - 20 Tiendas TOP Verificadas en Vivo (10 VTEX + 10 Shopify)
-# Estrategia "Página 1": 30-50 productos por consulta, ordenados por menor precio, mayor descuento y más recientes.
-
 global:
   page_size: 40
   min_delay_sec: 2.0
   max_delay_sec: 4.0
   request_timeout_sec: 20
   exclude_keywords:
-    - funda
-    - carcasa
-    - mica
-    - protector de pantalla
-    - cable
-    - cargador
-    - adaptador
-    - correa
-    - extensible
-    - refaccion
-    - refacción
-    - repuesto
-    - manguera
-    - empaque
-    - tornillo
-    - filtro de agua
-    - filtro de pelusa
-    - perilla
-    - broche
-    - estuche vacio
-    - estuche vacío
-    - manual
-    - calcomania
-    - calcomanía
-    - sticker
-    - llavero
-    - parche
-    - lubricante
-    - camara de aire
-    - cámara de aire
-    - valvula
-    - válvula
-    - pua
-    - púa
-    - plumilla
-    - cuerda suelta
-    - cuerdas para
-    - stylus
-    - tarjetero
-    - wallet
-    - hub
-
+  - funda
+  - carcasa
+  - mica
+  - protector de pantalla
+  - cable
+  - cargador
+  - adaptador
+  - correa
+  - extensible
+  - refaccion
+  - refacción
+  - repuesto
+  - manguera
+  - empaque
+  - tornillo
+  - filtro de agua
+  - filtro de pelusa
+  - perilla
+  - broche
+  - estuche vacio
+  - estuche vacío
+  - manual
+  - calcomania
+  - calcomanía
+  - sticker
+  - llavero
+  - parche
+  - lubricante
+  - camara de aire
+  - cámara de aire
+  - valvula
+  - válvula
+  - pua
+  - púa
+  - plumilla
+  - cuerda suelta
+  - cuerdas para
+  - stylus
+  - tarjetero
+  - wallet
+  - hub
   high_value_categories:
-    - linea_blanca
-    - lavadoras
-    - refrigeradores
-    - parrillas
-    - estufas
-    - motocicletas
-    - relojeria
-    - joyeria
-    - cadenas
-    - pantallas
-    - celulares
-    - laptops
-    - gaming
-    - consolas
-    - camaras
-    - drones
-    - bicicletas
-    - audio_pro
-    - herramientas
-    - lentes_lujo
-
+  - linea_blanca
+  - lavadoras
+  - refrigeradores
+  - parrillas
+  - estufas
+  - motocicletas
+  - relojeria
+  - joyeria
+  - cadenas
+  - pantallas
+  - celulares
+  - laptops
+  - gaming
+  - consolas
+  - camaras
+  - drones
+  - bicicletas
+  - audio_pro
+  - herramientas
+  - lentes_lujo
 stores:
-  # ===================== TOP 10 VTEX MÉXICO (VERIFICADAS EN VIVO) =====================
-  - id: elektra
-    name: Elektra
-    platform: vtex
-    base_url: https://www.elektra.mx
-    enabled: true
-    vtex_mode: auto
-    categories:
-      - name: motocicletas
-        query: motocicleta
-      - name: celulares
-        query: celular
-      - name: pantallas
-        query: pantalla
-      - name: lavadoras
-        query: lavadora
-
-  - id: chedraui
-    name: Chedraui
-    platform: vtex
-    base_url: https://www.chedraui.com.mx
-    enabled: true
-    vtex_mode: auto
-    categories:
-      - name: pantallas
-        query: pantalla
-      - name: lavadoras
-        query: lavadora
-      - name: celulares
-        query: celular
-
-  - id: lamarina
-    name: La Marina (Grupo Bodesa)
-    platform: vtex
-    base_url: https://www.lamarina.com.mx
-    enabled: true
-    vtex_mode: legacy_catalog
-    categories:
-      - name: lavadoras
-        query: lavadora
-      - name: pantallas
-        query: pantalla
-      - name: motocicletas
-        query: motocicleta
-
-  - id: whirlpool
-    name: Whirlpool México
-    platform: vtex
-    base_url: https://www.whirlpool.mx
-    enabled: true
-    vtex_mode: legacy_catalog
-    categories:
-      - name: lavadoras
-        query: lavadora
-      - name: parrillas
-        query: parrilla
-      - name: refrigeradores
-        query: refrigerador
-
-  - id: maytag
-    name: Maytag México
-    platform: vtex
-    base_url: https://www.maytag.mx
-    enabled: true
-    vtex_mode: legacy_catalog
-    categories:
-      - name: lavadoras
-        query: lavadora
-      - name: refrigeradores
-        query: refrigerador
-      - name: parrillas
-        query: parrilla
-
-  - id: sony_mx
-    name: Sony Store México
-    platform: vtex
-    base_url: https://store.sony.com.mx
-    enabled: true
-    vtex_mode: legacy_catalog
-    categories:
-      - name: pantallas
-        query: pantalla
-      - name: camaras
-        query: camara
-      - name: consolas
-        query: playstation
-
-  - id: marti
-    name: Martí
-    platform: vtex
-    base_url: https://www.marti.mx
-    enabled: true
-    vtex_mode: auto
-    categories:
-      - name: bicicletas
-        query: bicicleta
-      - name: relojeria
-        query: garmin
-
-  - id: coolbox_mx
-    name: Coolbox México
-    platform: vtex
-    base_url: https://www.coolbox.com.mx
-    enabled: true
-    vtex_mode: legacy_catalog
-    categories:
-      - name: celulares
-        query: celular
-      - name: relojeria
-        query: smartwatch
-      - name: laptops
-        query: laptop
-
-  - id: cadeco
-    name: Cadeco Industrial
-    platform: vtex
-    base_url: https://www.cadeco.com.mx
-    enabled: true
-    vtex_mode: auto
-    categories:
-      - name: herramientas
-        query: herramientas
-
-  - id: devlyn
-    name: Devlyn
-    platform: vtex
-    base_url: https://www.devlyn.com.mx
-    enabled: true
-    vtex_mode: auto
-    categories:
-      - name: lentes_lujo
-        query: ray-ban
-
-  # ===================== TOP 10 SHOPIFY MÉXICO (VERIFICADAS EN VIVO) =====================
-  - id: doto
-    name: Doto
-    platform: shopify
-    base_url: https://doto.com.mx
-    enabled: true
-    collections:
-      - name: celulares
-        handle: celulares
-      - name: consolas
-        handle: all
-
-  - id: prestamo_express_relojeria
-    name: Préstamo Express Relojería & Joyería
-    platform: shopify
-    base_url: https://prestamoexpressrelojeria.com.mx
-    enabled: true
-    collections:
-      - name: relojeria
-        handle: relojes
-      - name: joyeria
-        handle: all
-
-  - id: tressor
-    name: Tressor Joyeros
-    platform: shopify
-    base_url: https://tressor.com.mx
-    enabled: true
-    collections:
-      - name: relojeria
-        handle: relojes
-      - name: joyeria
-        handle: all
-
-  - id: bitandbyte
-    name: Bit and Byte Systems
-    platform: shopify
-    base_url: https://bitandbyte.com.mx
-    enabled: true
-    collections:
-      - name: laptops
-        handle: laptops
-      - name: pantallas
-        handle: all
-
-  - id: bsai
-    name: Bsai (DJI & EcoFlow)
-    platform: shopify
-    base_url: https://bsai.com.mx
-    enabled: true
-    collections:
-      - name: drones
-        handle: electronicos
-
-  - id: bikecorner
-    name: BikeCorner (Garmin & MTB)
-    platform: shopify
-    base_url: https://bikecorner.com.mx
-    enabled: true
-    collections:
-      - name: relojeria
-        handle: garmin
-      - name: bicicletas
-        handle: all
-
-  - id: alubike
-    name: Alubike (Cannondale & Colnago)
-    platform: shopify
-    base_url: https://alubike.com.mx
-    enabled: true
-    collections:
-      - name: bicicletas
-        handle: all
-
-  - id: feedbackstore
-    name: FeedBack Store (Audio Pro)
-    platform: shopify
-    base_url: https://feedbackstore.com.mx
-    enabled: true
-    collections:
-      - name: audio_pro
-        handle: all
-
-  - id: panzera_mx
-    name: Panzera México
-    platform: shopify
-    base_url: https://panzera.mx
-    enabled: true
-    collections:
-      - name: relojeria
-        handle: all
-
-  - id: timetoshine
-    name: Time to Shine
-    platform: shopify
-    base_url: https://timetoshine.com.mx
-    enabled: true
-    collections:
-      - name: relojeria
-        handle: relojes
-
-  # ===================== +20 NUEVAS TIENDAS PRESTIGIOSAS MX (TOTAL: 40) =====================
-  # --- Celulares, Apple & Electrónica ---
-  - id: ishop_mixup
-    name: iShop Mixup (Apple MX)
-    platform: vtex
-    base_url: https://www.ishopmixup.com
-    enabled: true
-    vtex_mode: legacy_catalog
-    categories:
-      - name: celulares
-        query: iphone
-      - name: laptops
-        query: macbook
-      - name: celulares
-        query: ipad
-
-  - id: mobo
-    name: Mobo México
-    platform: vtex
-    base_url: https://www.mobo.com.mx
-    enabled: true
-    vtex_mode: legacy_catalog
-    categories:
-      - name: celulares
-        query: celular
-      - name: relojeria
-        query: smartwatch
-
-  - id: clevercel
-    name: Clevercel México
-    platform: shopify
-    base_url: https://clevercel.mx
-    enabled: true
-    collections:
-      - name: celulares
-        handle: all
-
-  - id: ecoflow_mx
-    name: EcoFlow México Oficial
-    platform: shopify
-    base_url: https://mx.ecoflow.com
-    enabled: true
-    collections:
-      - name: electrodomesticos
-        handle: all
-
-  - id: gopro_mx
-    name: GoPro México Oficial
-    platform: shopify
-    base_url: https://gopro.mx
-    enabled: true
-    collections:
-      - name: camaras
-        handle: all
-
-  - id: instax_mx
-    name: Fujifilm Instax México
-    platform: shopify
-    base_url: https://instax.com.mx
-    enabled: true
-    collections:
-      - name: camaras
-        handle: all
-
-  - id: ugreen_mx
-    name: UGREEN México Oficial
-    platform: shopify
-    base_url: https://ugreen.com.mx
-    enabled: true
-    collections:
-      - name: laptops
-        handle: all
-
-  - id: fender_mx
-    name: Fender México Oficial
-    platform: shopify
-    base_url: https://fender.com.mx
-    enabled: true
-    collections:
-      - name: audio_pro
-        handle: all
-
-  # --- Joyería, Oro, Diamantes y Alta Relojería ---
-  - id: montepiedad
-    name: Nacional Monte de Piedad
-    platform: shopify
-    base_url: https://tienda.montepiedad.com.mx
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: guvier
-    name: Guvier Alta Joyería
-    platform: shopify
-    base_url: https://guvier.com
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: boandco
-    name: Bo&Co Joyería y Relojes
-    platform: shopify
-    base_url: https://boandco.com.mx
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: marioramos
-    name: Mario Ramos Joyería
-    platform: shopify
-    base_url: https://marioramos.com.mx
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: tanya_moss
-    name: Tanya Moss Joyería
-    platform: shopify
-    base_url: https://tanyamoss.com
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: tiendadonde
-    name: Tienda Dondé
-    platform: shopify
-    base_url: https://tiendadonde.com
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  # --- Electrodomésticos, Parrillas, Línea Blanca & Hogar ---
-  - id: avera
-    name: Avera Electrodomésticos
-    platform: shopify
-    base_url: https://avera.mx
-    enabled: true
-    collections:
-      - name: parrillas
-        handle: all
-
-  - id: koblenz
-    name: Koblenz México
-    platform: shopify
-    base_url: https://koblenz.com.mx
-    enabled: true
-    collections:
-      - name: lavadoras
-        handle: all
-
-  - id: oster_mx
-    name: Oster México Oficial
-    platform: vtex
-    base_url: https://www.oster.com.mx
-    enabled: true
-    vtex_mode: legacy_catalog
-    categories:
-      - name: electrodomesticos
-        query: cafetera
-      - name: electrodomesticos
-        query: licuadora
-      - name: electrodomesticos
-        query: horno
-
-  - id: tfal_mx
-    name: T-fal México Oficial
-    platform: vtex
-    base_url: https://www.t-fal.com.mx
-    enabled: true
-    vtex_mode: legacy_catalog
-    categories:
-      - name: electrodomesticos
-        query: freidora
-      - name: electrodomesticos
-        query: bateria
-
-  - id: gaia_design
-    name: GAIA Design
-    platform: shopify
-    base_url: https://www.gaiadesign.com.mx
-    enabled: true
-    collections:
-      - name: hogar
-        handle: all
-
-  - id: sognare
-    name: Sognare México
-    platform: shopify
-    base_url: https://sognare.com.mx
-    enabled: true
-    collections:
-      - name: hogar
-        handle: all
-
-  # ===================== +30 NUEVAS TIENDAS VERIFICADAS EN VIVO (TOTAL: 70) =====================
-  # --- JOYERÍA (Oro 14k/18k, Diamantes, Cadenas) ---
-  - id: klamore
-    name: Klamore Joyería (Oro y Diamantes)
-    platform: shopify
-    base_url: https://www.klamore.com.mx
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: zafirojoyeria
-    name: Zafiro Joyería (Oro 14k)
-    platform: shopify
-    base_url: https://www.zafirojoyeria.mx
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: gvdisenos
-    name: GV Diseños (Cadenas Oro 10k/14k)
-    platform: shopify
-    base_url: https://gvdisenos.com.mx
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: ameliejoyas
-    name: Amelie Joyas
-    platform: shopify
-    base_url: https://www.ameliejoyas.mx
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: lorenza
-    name: Lorenza Joyería (Oro 14k)
-    platform: shopify
-    base_url: https://lorenza.mx
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: coletta
-    name: Coletta Joyería
-    platform: shopify
-    base_url: https://coletta.mx
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: joyeriarocio
-    name: Joyería Rocío (Oro 14k)
-    platform: shopify
-    base_url: https://joyeriarocio.mx
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: eleganzajoyas
-    name: Eleganza Joyas (14k)
-    platform: shopify
-    base_url: https://eleganzajoyas.com.mx
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: niceonline
-    name: Nice Joyería México
-    platform: shopify
-    base_url: https://niceonline.com
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  - id: chabacano
-    name: Chabacano Joyería y Relojes
-    platform: shopify
-    base_url: https://chabacano.mx
-    enabled: true
-    collections:
-      - name: joyeria
-        handle: all
-
-  # --- RELOJERÍA ---
-  - id: maestrorelojero
-    name: Maestro Relojero (Bulova/Citizen/Seiko)
-    platform: shopify
-    base_url: https://maestrorelojero.com.mx
-    enabled: true
-    collections:
-      - name: relojeria
-        handle: all
-
-  - id: timeisgold
-    name: Time Is Gold Luxury
-    platform: shopify
-    base_url: https://timeisgold.mx
-    enabled: true
-    collections:
-      - name: relojeria
-        handle: all
-
-  - id: watch2go
-    name: Watch2Go MX (G-Shock/Casio/Maserati)
-    platform: shopify
-    base_url: https://watch2go.mx
-    enabled: true
-    collections:
-      - name: relojeria
-        handle: all
-
-  - id: lacasadelreloj
-    name: La Casa del Reloj
-    platform: shopify
-    base_url: https://lacasadelreloj.com.mx
-    enabled: true
-    collections:
-      - name: relojeria
-        handle: all
-
-  - id: lagrasa
-    name: La Grasa Relojes
-    platform: shopify
-    base_url: https://www.lagrasa.mx
-    enabled: true
-    collections:
-      - name: relojeria
-        handle: all
-
-  - id: dafer
-    name: Dafer Departamental (Relojes Citizen/Nivada)
-    platform: shopify
-    base_url: https://dafer.mx
-    enabled: true
-    collections:
-      - name: relojeria
-        handle: all
-
-  # --- ELECTRODOMÉSTICOS & LÍNEA BLANCA ---
-  - id: megaaudio
-    name: Mega Audio (Línea Blanca Mabe/Teka)
-    platform: shopify
-    base_url: https://www.megaaudio.com.mx
-    enabled: true
-    collections:
-      - name: electrodomesticos
-        handle: all
-
-  - id: odipo
-    name: OdIPO (Parrillas y Campanas)
-    platform: shopify
-    base_url: https://odipo.com.mx
-    enabled: true
-    collections:
-      - name: parrillas
-        handle: all
-
-  - id: zonachef
-    name: Zona Chef (Electrodomésticos)
-    platform: shopify
-    base_url: https://zonachef.com.mx
-    enabled: true
-    collections:
-      - name: electrodomesticos
-        handle: all
-
-  - id: manrich
-    name: Manrich Equipos de Cocción
-    platform: shopify
-    base_url: https://www.manrich.com.mx
-    enabled: true
-    collections:
-      - name: electrodomesticos
-        handle: all
-
-  - id: aratsa
-    name: Aratsa Electrodomésticos
-    platform: shopify
-    base_url: https://www.aratsa.com.mx
-    enabled: true
-    collections:
-      - name: electrodomesticos
-        handle: all
-
-  - id: cristalerialaunica
-    name: Cristalería La Única (Refrigeración y Cocina)
-    platform: shopify
-    base_url: https://www.cristalerialaunica.com.mx
-    enabled: true
-    collections:
-      - name: electrodomesticos
-        handle: all
-
-  # --- APPLE (iPhone, iPad, Mac, AirPods Pro) & CELULARES ---
-  - id: gearup_apple
-    name: GearUp MX (Apple MacBook/iPad)
-    platform: shopify
-    base_url: https://gearup.mx
-    enabled: true
-    collections:
-      - name: apple
-        handle: 1-7-apple
-
-  - id: tecstore_apple
-    name: TECstore (Apple Oficial Educativo)
-    platform: shopify
-    base_url: https://tecstore.mx
-    enabled: true
-    collections:
-      - name: apple
-        handle: apple
-
-  - id: proambi_apple
-    name: Proambi (iPhone & MacBook Pro)
-    platform: shopify
-    base_url: https://www.proambi.com.mx
-    enabled: true
-    collections:
-      - name: apple
-        handle: all
-
-  - id: sierrashop_apple
-    name: Sierra Shop (iPhone 16/17/18 & MacBook)
-    platform: shopify
-    base_url: https://sierrashop.com.mx
-    enabled: true
-    collections:
-      - name: apple
-        handle: apple
-
-  - id: rematech_apple
-    name: Rematech (MacBook & Studio Display)
-    platform: shopify
-    base_url: https://rematech.mx
-    enabled: true
-    collections:
-      - name: apple
-        handle: macbook
-
-  - id: tucelmx_apple
-    name: TuCel MX (iPhone, AirPods Pro, Apple Watch)
-    platform: shopify
-    base_url: https://www.tucelmx.com
-    enabled: true
-    collections:
-      - name: apple
-        handle: all
-
-  - id: veneno_apple
-    name: Veneno MX (iPhone 17/18 & AirPods)
-    platform: shopify
-    base_url: https://www.veneno.com.mx
-    enabled: true
-    collections:
-      - name: apple
-        handle: all
-
-  - id: refaccionestechhouse
-    name: Tech House MX (Celulares Nuevos Sellados)
-    platform: shopify
-    base_url: https://refaccionestechhouse.mx
-    enabled: true
-    collections:
-      - name: celulares
-        handle: equipos-nuevos
-
-  # ===================== MEGA-RETAILERS MX VERIFICADOS EN VIVO (TOTAL: 74) =====================
-  - id: costco_mx
-    name: Costco México
-    platform: costco_occ
-    base_url: https://www.costco.com.mx
-    enabled: true
-    categories:
-      - name: apple
-        query: apple
-      - name: pantallas
-        query: pantalla
-      - name: lavadoras
-        query: lavadora
-      - name: refrigeradores
-        query: refrigerador
-      - name: joyeria
-        query: oro
-      - name: relojeria
-        query: reloj
-      - name: laptops
-        query: laptop
-      - name: electrodomesticos
-        query: cafetera
-
-  - id: surtidora
-    name: Surtidora Departamental
-    platform: vtex
-    base_url: https://www.surtidoradepartamental.com
-    enabled: true
-    vtex_mode: legacy_catalog
-    categories:
-      - name: pantallas
-        query: pantalla
-      - name: celulares
-        query: celular
-      - name: lavadoras
-        query: lavadora
-      - name: motocicletas
-        query: motocicleta
-
-  - id: ikea_mx
-    name: IKEA México
-    platform: ikea_search
-    base_url: https://www.ikea.com/mx/es
-    enabled: true
-    categories:
-      - name: hogar
-        query: sofa
-      - name: electrodomesticos
-        query: horno
-      - name: hogar
-        query: colchon
-
-  - id: miniso_mx
-    name: Miniso México
-    platform: vtex
-    base_url: https://www.miniso.com.mx
-    enabled: true
-    vtex_mode: legacy_catalog
-    categories:
-      - name: audio_pro
-        query: audifonos
-      - name: electrodomesticos
-        query: ventilador
+- id: elektra
+  name: Elektra
+  platform: vtex
+  base_url: https://www.elektra.mx
+  enabled: true
+  vtex_mode: auto
+  categories:
+  - name: motocicletas
+    query: motocicleta
+  - name: celulares
+    query: celular
+  - name: pantallas
+    query: pantalla
+  - name: lavadoras
+    query: lavadora
+  tier: 1
+- id: chedraui
+  name: Chedraui
+  platform: vtex
+  base_url: https://www.chedraui.com.mx
+  enabled: true
+  vtex_mode: auto
+  categories:
+  - name: pantallas
+    query: pantalla
+  - name: lavadoras
+    query: lavadora
+  - name: celulares
+    query: celular
+  tier: 1
+- id: lamarina
+  name: La Marina (Grupo Bodesa)
+  platform: vtex
+  base_url: https://www.lamarina.com.mx
+  enabled: true
+  vtex_mode: legacy_catalog
+  categories:
+  - name: lavadoras
+    query: lavadora
+  - name: pantallas
+    query: pantalla
+  - name: motocicletas
+    query: motocicleta
+  tier: 2
+- id: whirlpool
+  name: Whirlpool México
+  platform: vtex
+  base_url: https://www.whirlpool.mx
+  enabled: true
+  vtex_mode: legacy_catalog
+  categories:
+  - name: lavadoras
+    query: lavadora
+  - name: parrillas
+    query: parrilla
+  - name: refrigeradores
+    query: refrigerador
+  tier: 1
+- id: maytag
+  name: Maytag México
+  platform: vtex
+  base_url: https://www.maytag.mx
+  enabled: true
+  vtex_mode: legacy_catalog
+  categories:
+  - name: lavadoras
+    query: lavadora
+  - name: refrigeradores
+    query: refrigerador
+  - name: parrillas
+    query: parrilla
+  tier: 1
+- id: sony_mx
+  name: Sony Store México
+  platform: vtex
+  base_url: https://store.sony.com.mx
+  enabled: true
+  vtex_mode: legacy_catalog
+  categories:
+  - name: pantallas
+    query: pantalla
+  - name: camaras
+    query: camara
+  - name: consolas
+    query: playstation
+  tier: 1
+- id: marti
+  name: Martí
+  platform: vtex
+  base_url: https://www.marti.mx
+  enabled: true
+  vtex_mode: auto
+  categories:
+  - name: bicicletas
+    query: bicicleta
+  - name: relojeria
+    query: garmin
+  tier: 1
+- id: coolbox_mx
+  name: Coolbox México
+  platform: vtex
+  base_url: https://www.coolbox.com.mx
+  enabled: true
+  vtex_mode: legacy_catalog
+  categories:
+  - name: celulares
+    query: celular
+  - name: relojeria
+    query: smartwatch
+  - name: laptops
+    query: laptop
+  tier: 2
+- id: cadeco
+  name: Cadeco Industrial
+  platform: vtex
+  base_url: https://www.cadeco.com.mx
+  enabled: true
+  vtex_mode: auto
+  categories:
+  - name: herramientas
+    query: herramientas
+  tier: 2
+- id: devlyn
+  name: Devlyn
+  platform: vtex
+  base_url: https://www.devlyn.com.mx
+  enabled: true
+  vtex_mode: auto
+  categories:
+  - name: lentes_lujo
+    query: ray-ban
+  tier: 2
+- id: doto
+  name: Doto
+  platform: shopify
+  base_url: https://doto.com.mx
+  enabled: true
+  collections:
+  - name: celulares
+    handle: celulares
+  - name: consolas
+    handle: all
+  tier: 1
+- id: prestamo_express_relojeria
+  name: Préstamo Express Relojería & Joyería
+  platform: shopify
+  base_url: https://prestamoexpressrelojeria.com.mx
+  enabled: true
+  collections:
+  - name: relojeria
+    handle: relojes
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: tressor
+  name: Tressor Joyeros
+  platform: shopify
+  base_url: https://tressor.com.mx
+  enabled: true
+  collections:
+  - name: relojeria
+    handle: relojes
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: bitandbyte
+  name: Bit and Byte Systems
+  platform: shopify
+  base_url: https://bitandbyte.com.mx
+  enabled: true
+  collections:
+  - name: laptops
+    handle: laptops
+  - name: pantallas
+    handle: all
+  tier: 2
+- id: bsai
+  name: Bsai (DJI & EcoFlow)
+  platform: shopify
+  base_url: https://bsai.com.mx
+  enabled: true
+  collections:
+  - name: drones
+    handle: electronicos
+  tier: 2
+- id: bikecorner
+  name: BikeCorner (Garmin & MTB)
+  platform: shopify
+  base_url: https://bikecorner.com.mx
+  enabled: true
+  collections:
+  - name: relojeria
+    handle: garmin
+  - name: bicicletas
+    handle: all
+  tier: 2
+- id: alubike
+  name: Alubike (Cannondale & Colnago)
+  platform: shopify
+  base_url: https://alubike.com.mx
+  enabled: true
+  collections:
+  - name: bicicletas
+    handle: all
+  tier: 2
+- id: feedbackstore
+  name: FeedBack Store (Audio Pro)
+  platform: shopify
+  base_url: https://feedbackstore.com.mx
+  enabled: true
+  collections:
+  - name: audio_pro
+    handle: all
+  tier: 2
+- id: panzera_mx
+  name: Panzera México
+  platform: shopify
+  base_url: https://panzera.mx
+  enabled: true
+  collections:
+  - name: relojeria
+    handle: all
+  tier: 2
+- id: timetoshine
+  name: Time to Shine
+  platform: shopify
+  base_url: https://timetoshine.com.mx
+  enabled: true
+  collections:
+  - name: relojeria
+    handle: relojes
+  tier: 2
+- id: ishop_mixup
+  name: iShop Mixup (Apple MX)
+  platform: vtex
+  base_url: https://www.ishopmixup.com
+  enabled: true
+  vtex_mode: legacy_catalog
+  categories:
+  - name: celulares
+    query: iphone
+  - name: laptops
+    query: macbook
+  - name: celulares
+    query: ipad
+  tier: 1
+- id: mobo
+  name: Mobo México
+  platform: vtex
+  base_url: https://www.mobo.com.mx
+  enabled: true
+  vtex_mode: legacy_catalog
+  categories:
+  - name: celulares
+    query: celular
+  - name: relojeria
+    query: smartwatch
+  tier: 2
+- id: clevercel
+  name: Clevercel México
+  platform: shopify
+  base_url: https://clevercel.mx
+  enabled: true
+  collections:
+  - name: celulares
+    handle: all
+  tier: 1
+- id: ecoflow_mx
+  name: EcoFlow México Oficial
+  platform: shopify
+  base_url: https://mx.ecoflow.com
+  enabled: true
+  collections:
+  - name: electrodomesticos
+    handle: all
+  tier: 1
+- id: gopro_mx
+  name: GoPro México Oficial
+  platform: shopify
+  base_url: https://gopro.mx
+  enabled: true
+  collections:
+  - name: camaras
+    handle: all
+  tier: 1
+- id: instax_mx
+  name: Fujifilm Instax México
+  platform: shopify
+  base_url: https://instax.com.mx
+  enabled: true
+  collections:
+  - name: camaras
+    handle: all
+  tier: 2
+- id: ugreen_mx
+  name: UGREEN México Oficial
+  platform: shopify
+  base_url: https://ugreen.com.mx
+  enabled: true
+  collections:
+  - name: laptops
+    handle: all
+  tier: 2
+- id: fender_mx
+  name: Fender México Oficial
+  platform: shopify
+  base_url: https://fender.com.mx
+  enabled: true
+  collections:
+  - name: audio_pro
+    handle: all
+  tier: 2
+- id: montepiedad
+  name: Nacional Monte de Piedad
+  platform: shopify
+  base_url: https://tienda.montepiedad.com.mx
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 1
+- id: guvier
+  name: Guvier Alta Joyería
+  platform: shopify
+  base_url: https://guvier.com
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: boandco
+  name: Bo&Co Joyería y Relojes
+  platform: shopify
+  base_url: https://boandco.com.mx
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: marioramos
+  name: Mario Ramos Joyería
+  platform: shopify
+  base_url: https://marioramos.com.mx
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: tanya_moss
+  name: Tanya Moss Joyería
+  platform: shopify
+  base_url: https://tanyamoss.com
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: tiendadonde
+  name: Tienda Dondé
+  platform: shopify
+  base_url: https://tiendadonde.com
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: avera
+  name: Avera Electrodomésticos
+  platform: shopify
+  base_url: https://avera.mx
+  enabled: true
+  collections:
+  - name: parrillas
+    handle: all
+  tier: 2
+- id: koblenz
+  name: Koblenz México
+  platform: shopify
+  base_url: https://koblenz.com.mx
+  enabled: true
+  collections:
+  - name: lavadoras
+    handle: all
+  tier: 2
+- id: oster_mx
+  name: Oster México Oficial
+  platform: vtex
+  base_url: https://www.oster.com.mx
+  enabled: true
+  vtex_mode: legacy_catalog
+  categories:
+  - name: electrodomesticos
+    query: cafetera
+  - name: electrodomesticos
+    query: licuadora
+  - name: electrodomesticos
+    query: horno
+  tier: 2
+- id: tfal_mx
+  name: T-fal México Oficial
+  platform: vtex
+  base_url: https://www.t-fal.com.mx
+  enabled: true
+  vtex_mode: legacy_catalog
+  categories:
+  - name: electrodomesticos
+    query: freidora
+  - name: electrodomesticos
+    query: bateria
+  tier: 2
+- id: gaia_design
+  name: GAIA Design
+  platform: shopify
+  base_url: https://www.gaiadesign.com.mx
+  enabled: true
+  collections:
+  - name: hogar
+    handle: all
+  tier: 2
+- id: sognare
+  name: Sognare México
+  platform: shopify
+  base_url: https://sognare.com.mx
+  enabled: true
+  collections:
+  - name: hogar
+    handle: all
+  tier: 2
+- id: klamore
+  name: Klamore Joyería (Oro y Diamantes)
+  platform: shopify
+  base_url: https://www.klamore.com.mx
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: zafirojoyeria
+  name: Zafiro Joyería (Oro 14k)
+  platform: shopify
+  base_url: https://www.zafirojoyeria.mx
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: gvdisenos
+  name: GV Diseños (Cadenas Oro 10k/14k)
+  platform: shopify
+  base_url: https://gvdisenos.com.mx
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: ameliejoyas
+  name: Amelie Joyas
+  platform: shopify
+  base_url: https://www.ameliejoyas.mx
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: lorenza
+  name: Lorenza Joyería (Oro 14k)
+  platform: shopify
+  base_url: https://lorenza.mx
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: coletta
+  name: Coletta Joyería
+  platform: shopify
+  base_url: https://coletta.mx
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: joyeriarocio
+  name: Joyería Rocío (Oro 14k)
+  platform: shopify
+  base_url: https://joyeriarocio.mx
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: eleganzajoyas
+  name: Eleganza Joyas (14k)
+  platform: shopify
+  base_url: https://eleganzajoyas.com.mx
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: niceonline
+  name: Nice Joyería México
+  platform: shopify
+  base_url: https://niceonline.com
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: chabacano
+  name: Chabacano Joyería y Relojes
+  platform: shopify
+  base_url: https://chabacano.mx
+  enabled: true
+  collections:
+  - name: joyeria
+    handle: all
+  tier: 2
+- id: maestrorelojero
+  name: Maestro Relojero (Bulova/Citizen/Seiko)
+  platform: shopify
+  base_url: https://maestrorelojero.com.mx
+  enabled: true
+  collections:
+  - name: relojeria
+    handle: all
+  tier: 2
+- id: timeisgold
+  name: Time Is Gold Luxury
+  platform: shopify
+  base_url: https://timeisgold.mx
+  enabled: true
+  collections:
+  - name: relojeria
+    handle: all
+  tier: 2
+- id: watch2go
+  name: Watch2Go MX (G-Shock/Casio/Maserati)
+  platform: shopify
+  base_url: https://watch2go.mx
+  enabled: true
+  collections:
+  - name: relojeria
+    handle: all
+  tier: 2
+- id: lacasadelreloj
+  name: La Casa del Reloj
+  platform: shopify
+  base_url: https://lacasadelreloj.com.mx
+  enabled: true
+  collections:
+  - name: relojeria
+    handle: all
+  tier: 2
+- id: lagrasa
+  name: La Grasa Relojes
+  platform: shopify
+  base_url: https://www.lagrasa.mx
+  enabled: true
+  collections:
+  - name: relojeria
+    handle: all
+  tier: 2
+- id: dafer
+  name: Dafer Departamental (Relojes Citizen/Nivada)
+  platform: shopify
+  base_url: https://dafer.mx
+  enabled: true
+  collections:
+  - name: relojeria
+    handle: all
+  tier: 2
+- id: megaaudio
+  name: Mega Audio (Línea Blanca Mabe/Teka)
+  platform: shopify
+  base_url: https://www.megaaudio.com.mx
+  enabled: true
+  collections:
+  - name: electrodomesticos
+    handle: all
+  tier: 2
+- id: odipo
+  name: OdIPO (Parrillas y Campanas)
+  platform: shopify
+  base_url: https://odipo.com.mx
+  enabled: true
+  collections:
+  - name: parrillas
+    handle: all
+  tier: 2
+- id: zonachef
+  name: Zona Chef (Electrodomésticos)
+  platform: shopify
+  base_url: https://zonachef.com.mx
+  enabled: true
+  collections:
+  - name: electrodomesticos
+    handle: all
+  tier: 2
+- id: manrich
+  name: Manrich Equipos de Cocción
+  platform: shopify
+  base_url: https://www.manrich.com.mx
+  enabled: true
+  collections:
+  - name: electrodomesticos
+    handle: all
+  tier: 2
+- id: aratsa
+  name: Aratsa Electrodomésticos
+  platform: shopify
+  base_url: https://www.aratsa.com.mx
+  enabled: true
+  collections:
+  - name: electrodomesticos
+    handle: all
+  tier: 2
+- id: cristalerialaunica
+  name: Cristalería La Única (Refrigeración y Cocina)
+  platform: shopify
+  base_url: https://www.cristalerialaunica.com.mx
+  enabled: true
+  collections:
+  - name: electrodomesticos
+    handle: all
+  tier: 2
+- id: gearup_apple
+  name: GearUp MX (Apple MacBook/iPad)
+  platform: shopify
+  base_url: https://gearup.mx
+  enabled: true
+  collections:
+  - name: apple
+    handle: 1-7-apple
+  tier: 2
+- id: tecstore_apple
+  name: TECstore (Apple Oficial Educativo)
+  platform: shopify
+  base_url: https://tecstore.mx
+  enabled: true
+  collections:
+  - name: apple
+    handle: apple
+  tier: 2
+- id: proambi_apple
+  name: Proambi (iPhone & MacBook Pro)
+  platform: shopify
+  base_url: https://www.proambi.com.mx
+  enabled: true
+  collections:
+  - name: apple
+    handle: all
+  tier: 2
+- id: sierrashop_apple
+  name: Sierra Shop (iPhone 16/17/18 & MacBook)
+  platform: shopify
+  base_url: https://sierrashop.com.mx
+  enabled: true
+  collections:
+  - name: apple
+    handle: apple
+  tier: 2
+- id: rematech_apple
+  name: Rematech (MacBook & Studio Display)
+  platform: shopify
+  base_url: https://rematech.mx
+  enabled: true
+  collections:
+  - name: apple
+    handle: macbook
+  tier: 2
+- id: tucelmx_apple
+  name: TuCel MX (iPhone, AirPods Pro, Apple Watch)
+  platform: shopify
+  base_url: https://www.tucelmx.com
+  enabled: true
+  collections:
+  - name: apple
+    handle: all
+  tier: 2
+- id: veneno_apple
+  name: Veneno MX (iPhone 17/18 & AirPods)
+  platform: shopify
+  base_url: https://www.veneno.com.mx
+  enabled: true
+  collections:
+  - name: apple
+    handle: all
+  tier: 2
+- id: refaccionestechhouse
+  name: Tech House MX (Celulares Nuevos Sellados)
+  platform: shopify
+  base_url: https://refaccionestechhouse.mx
+  enabled: true
+  collections:
+  - name: celulares
+    handle: equipos-nuevos
+  tier: 2
+- id: costco_mx
+  name: Costco México
+  platform: costco_occ
+  base_url: https://www.costco.com.mx
+  enabled: true
+  categories:
+  - name: apple
+    query: apple
+  - name: pantallas
+    query: pantalla
+  - name: lavadoras
+    query: lavadora
+  - name: refrigeradores
+    query: refrigerador
+  - name: joyeria
+    query: oro
+  - name: relojeria
+    query: reloj
+  - name: laptops
+    query: laptop
+  - name: electrodomesticos
+    query: cafetera
+  tier: 1
+- id: surtidora
+  name: Surtidora Departamental
+  platform: vtex
+  base_url: https://www.surtidoradepartamental.com
+  enabled: true
+  vtex_mode: legacy_catalog
+  categories:
+  - name: pantallas
+    query: pantalla
+  - name: celulares
+    query: celular
+  - name: lavadoras
+    query: lavadora
+  - name: motocicletas
+    query: motocicleta
+  tier: 2
+- id: ikea_mx
+  name: IKEA México
+  platform: ikea_search
+  base_url: https://www.ikea.com/mx/es
+  enabled: true
+  categories:
+  - name: hogar
+    query: sofa
+  - name: electrodomesticos
+    query: horno
+  - name: hogar
+    query: colchon
+  tier: 1
+- id: miniso_mx
+  name: Miniso México
+  platform: vtex
+  base_url: https://www.miniso.com.mx
+  enabled: true
+  vtex_mode: legacy_catalog
+  categories:
+  - name: audio_pro
+    query: audifonos
+  - name: electrodomesticos
+    query: ventilador
+  tier: 2
+- id: office_max_mx
+  platform: vtex
+  base_url: https://www.officemax.com.mx
+  tier: 1
+  enabled: true
+  categories:
+  - name: laptops
+    query: laptop
+  - name: celulares
+    query: celular
+  - name: pantallas
+    query: monitor
+  - name: apple
+    query: apple
+- id: bedbath_mx
+  platform: woocommerce
+  base_url: https://www.bedbathandbeyond.com.mx
+  category: electrodomesticos
+  tier: 1
+  max_pages: 3
+  enabled: true
+- id: xtremechiwas
+  platform: woocommerce
+  base_url: https://xtremechiwas.com
+  category: gaming
+  tier: 1
+  max_pages: 3
+  enabled: true
+- id: dimercom_mx
+  platform: woocommerce
+  base_url: https://www.dimercom.mx
+  category: computo
+  tier: 1
+  max_pages: 3
+  enabled: true
+- id: relojeria_mx
+  platform: woocommerce
+  base_url: https://relojeria.com.mx
+  category: relojeria
+  tier: 2
+  max_pages: 2
+  enabled: true

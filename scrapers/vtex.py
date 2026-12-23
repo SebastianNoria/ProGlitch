@@ -84,20 +84,25 @@ def _fetch_intelligent_search(
     query: str,
     sort_mode: str,
     page_size: int,
+    page: int = 1,
+    price_range: tuple[int, int] | None = None,
 ) -> tuple[str, int | None, list[dict[str, Any]] | None, int, str | None]:
     sort_map = {
         "price_asc": "price:asc",
+        "price_band_mid": "price:asc",
         "discount_desc": "discount:desc",
         "newest": "release:desc",
     }
     endpoint = f"{base_url}/api/io/_v/api/intelligent-search/product_search/"
-    params = {
+    params: dict[str, Any] = {
         "query": query,
         "count": page_size,
-        "page": 1,
+        "page": page,
         "sort": sort_map[sort_mode],
         "hideUnavailableItems": "true",
     }
+    if price_range:
+        params["priceRange"] = f"{price_range[0]}:{price_range[1]}"
     status, data, ms, err = client.get_json(endpoint, params=params)
     if err or not isinstance(data, dict) or "products" not in data:
         return endpoint, status, None, ms, err or "No 'products' key in Intelligent Search JSON"
@@ -110,19 +115,25 @@ def _fetch_legacy_catalog(
     query: str,
     sort_mode: str,
     page_size: int,
+    page: int = 1,
+    price_range: tuple[int, int] | None = None,
 ) -> tuple[str, int | None, list[dict[str, Any]] | None, int, str | None]:
     sort_map = {
         "price_asc": "OrderByPriceASC",
+        "price_band_mid": "OrderByPriceASC",
         "discount_desc": "OrderByBestDiscountDESC",
         "newest": "OrderByReleaseDateDESC",
     }
     endpoint = f"{base_url}/api/catalog_system/pub/products/search"
-    params = {
+    offset = (page - 1) * page_size
+    params: dict[str, Any] = {
         "ft": query,
         "O": sort_map[sort_mode],
-        "_from": 0,
-        "_to": max(0, page_size - 1),
+        "_from": offset,
+        "_to": offset + max(0, page_size - 1),
     }
+    if price_range:
+        params["fq"] = f"P:[{price_range[0]} TO {price_range[1]}]"
     status, data, ms, err = client.get_json(endpoint, params=params)
     if err or not isinstance(data, list):
         return endpoint, status, None, ms, err or "Expected JSON list from VTEX Catalog API"
@@ -136,14 +147,19 @@ def scrape_vtex_store(
     probe_only: bool = False,
 ) -> list[ScrapeAttempt]:
     """
-    Scrapes all configured high-value VTEX categories (up to 50 SKUs/request, VTEX's native max)
-    ordered by price_asc, discount_desc, and newest.
+    Deep-slicing VTEX extractor (50 SKUs/req, VTEX native max):
+      - price_asc: cheapest items overall
+      - price_band_mid ($600-$9,000 MXN): skips cheap accessories/cables so real
+        glitched phones, TVs, and appliances surface immediately
+      - discount_desc (up to 2 pages when full): highest store discounts
+      - newest: newly uploaded SKUs with potential decimal/typo errors
     """
     store_id = store_cfg["id"]
     base_url = store_cfg["base_url"].rstrip("/")
     mode = store_cfg.get("vtex_mode", "auto")
     categories = store_cfg.get("categories") or [{"name": "general", "query": "electronica"}]
     page_size = min(max(page_size, 50), 50)
+    deep_pages = 1 if probe_only else int(store_cfg.get("deep_pages") or 2)
     attempts: list[ScrapeAttempt] = []
 
     if probe_only:
@@ -154,61 +170,73 @@ def scrape_vtex_store(
     for cat in categories:
         cat_name = cat["name"]
         query = cat["query"]
-        sorts = ["price_asc"] if probe_only else ["price_asc", "discount_desc", "newest"]
+        sorts = (
+            ["price_asc"]
+            if probe_only
+            else ["price_asc", "price_band_mid", "discount_desc", "newest"]
+        )
 
         for sort_mode in sorts:
-            raw_products = None
-            endpoint = ""
-            status = None
-            ms = 0
-            err = None
+            price_range = (600, 9000) if sort_mode == "price_band_mid" else None
+            pages_for_sort = deep_pages if sort_mode in ("discount_desc", "price_band_mid") else 1
 
-            if resolved_mode in (None, "intelligent_search"):
-                endpoint, status, raw_products, ms, err = _fetch_intelligent_search(
-                    client, base_url, query, sort_mode, page_size
-                )
-                if raw_products is not None and len(raw_products) > 0:
-                    resolved_mode = "intelligent_search"
-                elif resolved_mode is None and status not in (403, 429):
-                    # Try legacy catalog API as fallback
-                    ep2, st2, rp2, ms2, err2 = _fetch_legacy_catalog(
-                        client, base_url, query, sort_mode, page_size
+            for page in range(1, pages_for_sort + 1):
+                raw_products = None
+                endpoint = ""
+                status = None
+                ms = 0
+                err = None
+
+                if resolved_mode in (None, "intelligent_search"):
+                    endpoint, status, raw_products, ms, err = _fetch_intelligent_search(
+                        client, base_url, query, sort_mode, page_size, page=page, price_range=price_range
                     )
-                    if rp2 is not None:
-                        endpoint, status, raw_products, ms, err = ep2, st2, rp2, ms2, err2
-                        resolved_mode = "legacy_catalog"
-            else:
-                endpoint, status, raw_products, ms, err = _fetch_legacy_catalog(
-                    client, base_url, query, sort_mode, page_size
-                )
+                    if raw_products is not None and len(raw_products) > 0:
+                        resolved_mode = "intelligent_search"
+                    elif resolved_mode is None and page == 1 and status not in (403, 429):
+                        ep2, st2, rp2, ms2, err2 = _fetch_legacy_catalog(
+                            client, base_url, query, sort_mode, page_size, page=page, price_range=price_range
+                        )
+                        if rp2 is not None:
+                            endpoint, status, raw_products, ms, err = ep2, st2, rp2, ms2, err2
+                            resolved_mode = "legacy_catalog"
+                else:
+                    endpoint, status, raw_products, ms, err = _fetch_legacy_catalog(
+                        client, base_url, query, sort_mode, page_size, page=page, price_range=price_range
+                    )
 
-            if raw_products is None:
+                if raw_products is None:
+                    # Don't fail the store if optional price_band_mid or page>1 isn't supported
+                    if page > 1 or sort_mode == "price_band_mid":
+                        break
+                    attempts.append(
+                        ScrapeAttempt(
+                            store=store_id,
+                            platform="vtex",
+                            endpoint=f"{endpoint}?q={quote(query)}&sort={sort_mode}&p={page}",
+                            http_status=status,
+                            ok=False,
+                            response_ms=ms,
+                            error_message=err,
+                        )
+                    )
+                    if status in (403, 429):
+                        return attempts
+                    break
+
+                items = _parse_vtex_products(store_id, base_url, cat_name, raw_products)
                 attempts.append(
                     ScrapeAttempt(
                         store=store_id,
                         platform="vtex",
-                        endpoint=f"{endpoint}?q={quote(query)}&sort={sort_mode}",
+                        endpoint=f"{endpoint}?q={quote(query)}&sort={sort_mode}&p={page}",
                         http_status=status,
-                        ok=False,
+                        ok=True,
+                        items=items,
                         response_ms=ms,
-                        error_message=err,
+                        raw_sample=raw_products[0] if raw_products else None,
                     )
                 )
-                if status in (403, 429):
-                    return attempts
-                continue
-
-            items = _parse_vtex_products(store_id, base_url, cat_name, raw_products)
-            attempts.append(
-                ScrapeAttempt(
-                    store=store_id,
-                    platform="vtex",
-                    endpoint=f"{endpoint}?q={quote(query)}&sort={sort_mode}",
-                    http_status=status,
-                    ok=True,
-                    items=items,
-                    response_ms=ms,
-                    raw_sample=raw_products[0] if raw_products else None,
-                )
-            )
+                if len(raw_products) < page_size:
+                    break
     return attempts

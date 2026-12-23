@@ -9,6 +9,7 @@ from typing import Any
 import yaml
 
 from db.repository import RadarRepository
+from detector.arbitrage import find_cross_store_arbitrage, load_price_baseline
 from detector.math_filter import MathAnomalyDetector, _detect_human_error_signatures
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -28,6 +29,9 @@ def export_pages_json(
     conn = repo.conn
 
     counts = repo.get_summary_counts()
+    baseline = load_price_baseline(BASE_DIR / "data" / "price_baseline.json.gz")
+    counts["baseline_skus"] = len(baseline)
+
     health = [
         {
             "store": r["store"],
@@ -42,7 +46,73 @@ def export_pages_json(
         for r in repo.get_latest_store_health()
     ]
 
-    # Build real >=50% opportunities & human-error candidates from live SQLite
+    deals: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+
+    # 1) Insider signals first: Cross-store arbitrage (no list_price needed!)
+    for arb in find_cross_store_arbitrage(conn, min_discount_pct=45.0, min_price_mxn=500.0)[:30]:
+        if det.is_excluded_accessory(arb["title"]):
+            continue
+        key = (arb["store"], arb["title"][:40])
+        if key in seen:
+            continue
+        seen.add(key)
+        deals.append(
+            {
+                "store": arb["store"],
+                "sku": arb["sku"],
+                "category": arb["category"],
+                "title": arb["title"],
+                "tier": "error_humano",
+                "signal": f"Arbitraje Real (-{arb['arbitrage_discount_pct']:.0f}% vs mercado)",
+                "reasons": [arb["reason"]],
+                "detected_price": float(arb["current_price"]),
+                "reference_price": float(arb["market_median"]),
+                "discount_pct": float(arb["arbitrage_discount_pct"]),
+                "url": arb["url"],
+                "image_url": arb.get("image_url"),
+                "updated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+            }
+        )
+
+    # 2) Historical drops & silent restocks recorded in anomalies
+    hist_rows = conn.execute(
+        """
+        SELECT store, sku, category, title, detected_price, reference_price,
+               discount_pct, math_reasons, url, image_url, detected_at
+        FROM anomalies
+        WHERE math_reasons LIKE '%tipo:caida_historica%'
+           OR math_reasons LIKE '%tipo:restock_glitch%'
+        ORDER BY detected_at DESC, discount_pct DESC
+        LIMIT 30
+        """
+    ).fetchall()
+    for r in hist_rows:
+        key = (r["store"], r["title"][:40])
+        if key in seen:
+            continue
+        seen.add(key)
+        is_restock = "tipo:restock_glitch" in (r["math_reasons"] or "")
+        disc = float(r["discount_pct"] or 0)
+        deals.append(
+            {
+                "store": r["store"],
+                "sku": r["sku"],
+                "category": r["category"],
+                "title": r["title"],
+                "tier": "error_humano",
+                "signal": f"{'Re-stock' if is_restock else 'Caída Histórica'} (-{disc:.0f}%)",
+                "reasons": [r["math_reasons"] or ""],
+                "detected_price": float(r["detected_price"]),
+                "reference_price": float(r["reference_price"] or r["detected_price"]),
+                "discount_pct": disc,
+                "url": r["url"],
+                "image_url": r["image_url"],
+                "updated_at": r["detected_at"],
+            }
+        )
+
+    # 3) Real >=50% opportunities & human-error signature candidates from live SQLite
     rows = conn.execute(
         """
         SELECT store, sku, category, title, current_price, list_price,
@@ -58,8 +128,6 @@ def export_pages_json(
         """
     ).fetchall()
 
-    deals: list[dict[str, Any]] = []
-    seen: set[tuple[str, str]] = set()
     for r in rows:
         if det.is_excluded_accessory(r["title"]):
             continue
@@ -97,7 +165,7 @@ def export_pages_json(
                 "updated_at": r["last_seen_at"],
             }
         )
-        if len(deals) >= 120:
+        if len(deals) >= 160:
             break
 
     # Category counts

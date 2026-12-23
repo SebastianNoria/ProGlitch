@@ -129,52 +129,62 @@ def scrape_shopify_store(
     if probe_only:
         collections = collections[:1]
 
+    max_pages = 1 if probe_only else int(store_cfg.get("max_pages") or 3)
+
     for col in collections:
         cat_name = col["name"]
         handle = col["handle"]
         sorts = ["price-ascending"] if probe_only else ["price-ascending", "created-descending"]
 
         for sort_by in sorts:
-            endpoint = (
-                f"{base_url}/products.json"
-                if handle == "all"
-                else f"{base_url}/collections/{handle}/products.json"
-            )
-            params = {"limit": effective_limit, "page": 1, "sort_by": sort_by}
-            status, data, ms, err = client.get_json(endpoint, params=params)
-
-            if status == 404 and handle != "all":
-                endpoint = f"{base_url}/products.json"
+            pages_to_scan = max_pages if sort_by == "price-ascending" else 1
+            for page in range(1, pages_to_scan + 1):
+                endpoint = (
+                    f"{base_url}/products.json"
+                    if handle == "all"
+                    else f"{base_url}/collections/{handle}/products.json"
+                )
+                params = {"limit": effective_limit, "page": page, "sort_by": sort_by}
                 status, data, ms, err = client.get_json(endpoint, params=params)
 
-            if err or not isinstance(data, dict) or "products" not in data:
+                if status == 404 and handle != "all" and page == 1:
+                    endpoint = f"{base_url}/products.json"
+                    status, data, ms, err = client.get_json(endpoint, params=params)
+
+                if err or not isinstance(data, dict) or "products" not in data:
+                    if page > 1:
+                        break
+                    attempts.append(
+                        ScrapeAttempt(
+                            store=store_id,
+                            platform="shopify",
+                            endpoint=f"{endpoint}?limit={effective_limit}&page={page}&sort_by={sort_by}",
+                            http_status=status,
+                            ok=False,
+                            response_ms=ms,
+                            error_message=err or "Missing 'products' key in Shopify JSON",
+                        )
+                    )
+                    if status in (403, 429):
+                        return attempts
+                    break
+
+                raw_products = data.get("products") or []
+                if not raw_products:
+                    break
+                items = _parse_shopify_products(store_id, base_url, cat_name, raw_products)
                 attempts.append(
                     ScrapeAttempt(
                         store=store_id,
                         platform="shopify",
-                        endpoint=f"{endpoint}?limit={effective_limit}&sort_by={sort_by}",
+                        endpoint=f"{endpoint}?limit={effective_limit}&page={page}&sort_by={sort_by}",
                         http_status=status,
-                        ok=False,
+                        ok=True,
+                        items=items,
                         response_ms=ms,
-                        error_message=err or "Missing 'products' key in Shopify JSON",
+                        raw_sample=raw_products[0] if raw_products else None,
                     )
                 )
-                if status in (403, 429):
-                    return attempts
-                continue
-
-            raw_products = data.get("products") or []
-            items = _parse_shopify_products(store_id, base_url, cat_name, raw_products)
-            attempts.append(
-                ScrapeAttempt(
-                    store=store_id,
-                    platform="shopify",
-                    endpoint=f"{endpoint}?limit={effective_limit}&sort_by={sort_by}",
-                    http_status=status,
-                    ok=True,
-                    items=items,
-                    response_ms=ms,
-                    raw_sample=raw_products[0] if raw_products else None,
-                )
-            )
+                if len(raw_products) < effective_limit:
+                    break
     return attempts

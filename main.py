@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,10 @@ from dotenv import load_dotenv
 from db.d1_sync import CloudflareD1Sync
 from db.repository import RadarRepository, utc_now_iso
 from detector.ai_filter import GeminiSemanticFilter
+from detector.arbitrage import (
+    find_cross_store_arbitrage,
+    update_baseline_and_detect_drops,
+)
 from detector.math_filter import MathAnomalyDetector
 from evidence.capture import capture_profeco_evidence
 from notifier.telegram import TelegramNotifier
@@ -21,6 +26,7 @@ from scrapers.flights_rss import run_flights_monitor
 from scrapers.mega_retailers import scrape_costco_mx, scrape_ikea_mx
 from scrapers.shopify import scrape_shopify_store
 from scrapers.vtex import scrape_vtex_store
+from scrapers.woocommerce import scrape_woocommerce_store
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -51,6 +57,8 @@ def _scrape_single_store(
             return scrape_costco_mx(client, store_cfg, page_size=page_size, probe_only=probe_only)
         if plat == "ikea_search":
             return scrape_ikea_mx(client, store_cfg, page_size=page_size, probe_only=probe_only)
+        if plat == "woocommerce":
+            return scrape_woocommerce_store(client, store_cfg, page_size=page_size, probe_only=probe_only)
         return []
     finally:
         client.close()
@@ -122,10 +130,13 @@ def run_scrape(
     *,
     probe_only: bool = False,
     store_filter: list[str] | None = None,
-    max_workers: int = 8,
+    tier_filter: int | None = None,
+    max_workers: int = 10,
 ) -> list[dict[str, Any]]:
     global_cfg = cfg.get("global", {})
     stores = [s for s in cfg.get("stores", []) if s.get("enabled", True)]
+    if tier_filter is not None:
+        stores = [s for s in stores if int(s.get("tier", 2)) == tier_filter]
     if store_filter:
         allowed = set(store_filter)
         stores = [s for s in stores if s["id"] in allowed]
@@ -234,9 +245,47 @@ def run_scrape(
             last_err = next((a.error_message for a in attempts if not a.ok), "")
             last_code = attempts[-1].http_status if attempts else None
             print(
-                f"  [{status_tag}] {store_id:28s} ({store_cfg['platform']:7s}) "
+                f"  [{status_tag}] {store_id:28s} ({store_cfg['platform']:11s}) "
                 f"HTTP={str(last_code):4s} items={total_items:4d} {last_err[:80]}"
             )
+
+    if not probe_only:
+        hist_drops, restocks, baseline_n = update_baseline_and_detect_drops(
+            repo.conn, path=BASE_DIR / "data" / "price_baseline.json.gz"
+        )
+        arb_hits = find_cross_store_arbitrage(repo.conn)
+        print(
+            f"\n[ProGlitch Insider] Histórico persistente={baseline_n} SKUs | "
+            f"Caídas históricas={len(hist_drops)} | Re-stocks={len(restocks)} | "
+            f"Arbitraje entre tiendas={len(arb_hits)}"
+        )
+
+        def _register_insider(hit: dict[str, Any], tag: str, ref_price: float, disc_pct: float, score: int) -> None:
+            if repo.was_anomaly_recently_recorded(hit["store"], hit["sku"], hit["current_price"], hours=24):
+                return
+            rec = {
+                "store": hit["store"],
+                "sku": hit["sku"],
+                "title": hit["title"],
+                "category": hit["category"],
+                "detected_price": hit["current_price"],
+                "reference_price": ref_price,
+                "discount_pct": disc_pct,
+                "math_score": score,
+                "math_reasons": f"{tag}, {hit['reason']}",
+                "url": hit["url"],
+                "image_url": hit.get("image_url"),
+                "raw_payload": {"insider_tag": tag, "detail": hit.get("reason")},
+            }
+            rec["id"] = repo.insert_anomaly(rec)
+            new_anomalies.append(rec)
+
+        for h in hist_drops[:40]:
+            _register_insider(h, "tipo:caida_historica", h["historical_median"], h["historical_drop_pct"], 92)
+        for r in restocks[:30]:
+            _register_insider(r, "tipo:restock_glitch", r["historical_median"], r["restock_drop_pct"], 85)
+        for a in arb_hits[:40]:
+            _register_insider(a, "tipo:arbitraje_real", a["market_median"], a["arbitrage_discount_pct"], 88)
 
     return new_anomalies
 
@@ -406,6 +455,8 @@ def main() -> int:
     parser.add_argument("--sync-d1", action="store_true", help="Sincroniza resultados a Cloudflare D1 vía REST API")
     parser.add_argument("--report", action="store_true", help="Muestra reporte real de SQLite")
     parser.add_argument("--stores", nargs="*", help="Filtrar por IDs de tienda")
+    parser.add_argument("--tier", type=int, choices=[1, 2], help="Filtrar por Tier (1=top 18 tiendas rápidas, 2=resto)")
+    parser.add_argument("--turbo-loop", type=int, default=0, help="Repite --run en bucle cada N segundos (ideal en tu Mac con --tier 1)")
     parser.add_argument("--db", default=str(BASE_DIR / "data" / "radar.db"), help="Ruta a SQLite")
     args = parser.parse_args()
 
@@ -415,10 +466,21 @@ def main() -> int:
     notifier = TelegramNotifier()
     try:
         if args.probe:
-            run_scrape(cfg, repo, probe_only=True, store_filter=args.stores)
+            run_scrape(cfg, repo, probe_only=True, store_filter=args.stores, tier_filter=args.tier)
         if args.run:
-            anomalies = run_scrape(cfg, repo, probe_only=False, store_filter=args.stores)
-            process_phase2_pipeline(anomalies, repo, ai_filter, notifier)
+            while True:
+                anomalies = run_scrape(
+                    cfg,
+                    repo,
+                    probe_only=False,
+                    store_filter=args.stores,
+                    tier_filter=args.tier,
+                )
+                process_phase2_pipeline(anomalies, repo, ai_filter, notifier)
+                if args.turbo_loop <= 0:
+                    break
+                print(f"\n[TURBO] Siguiente escaneo Tier {args.tier or 'ALL'} en {args.turbo_loop}s (Ctrl+C para detener)...")
+                time.sleep(args.turbo_loop)
         if args.flights:
             print("\n[Fase 3] Consultando feeds RSS en vivo de Error Fares...")
             deals = run_flights_monitor(repo, ai_filter=ai_filter, notifier=notifier)
