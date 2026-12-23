@@ -845,6 +845,10 @@ stores:
     query: monitor
   - name: apple
     query: apple
+  - name: proyectores
+    query: proyector
+  - name: audifonos
+    query: audifonos
 - id: bedbath_mx
   platform: woocommerce
   base_url: https://www.bedbathandbeyond.com.mx
@@ -873,3 +877,28 @@ stores:
   tier: 2
   max_pages: 2
   enabled: true
+- id: sally_mx
+  platform: vtex
+  base_url: https://www.sallymexico.com
+  tier: 2
+  enabled: true
+  categories:
+  - name: skincare
+    query: skincare
+  - name: skincare
+    query: serum
+- id: honeywhale_ebikes
+  platform: woocommerce
+  base_url: https://honeywhale.com.mx
+  category: bicis_electricas
+  tier: 1
+  max_pages: 3
+  enabled: true
+- id: barrio_warrior
+  platform: shopify
+  base_url: https://barriowarrior.com
+  tier: 2
+  enabled: true
+  collections:
+  - name: ropa_lujo
+    handle: all

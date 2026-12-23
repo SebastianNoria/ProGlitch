@@ -11,15 +11,16 @@ from detector.ai_filter import GeminiSemanticFilter
 from notifier.telegram import TelegramNotifier
 
 DEFAULT_FLIGHT_FEEDS = [
+    ("vuelax_mx", "https://vuelax.com/feed/"),
+    ("promodescuentos_viajes", "https://www.promodescuentos.com/rss/grupo/viajes"),
     ("fly4free", "https://www.fly4free.com/flights/flight-deals/feed/"),
     ("travel_dealz", "https://travel-dealz.com/feed/"),
     ("theflightdeal", "https://www.theflightdeal.com/feed/"),
-    ("secret_flying", "https://www.secretflying.com/feed/"),
 ]
 
 # Salidas desde AICM (MEX), AIFA (NLU), Toluca (TLC), Querétaro (QRO) y Mérida (MID)
 MX_AIRPORT_PATTERNS = {
-    "MEX (AICM)": re.compile(r"\bMEX\b|(?i:\b(?:AICM|CDMX|Mexico City|Ciudad de M[eé]xico)\b)"),
+    "MEX (AICM)": re.compile(r"\bMEX\b|(?i:\b(?:AICM|CDMX|Ciudad de M[eé]xico|Mexico City)\b)"),
     "NLU (AIFA)": re.compile(r"\bNLU\b|(?i:\b(?:AIFA|Felipe [AÁ]ngeles|Santa Luc[ií]a)\b)"),
     "TLC (Toluca)": re.compile(r"\bTLC\b|(?i:\bToluca\b)"),
     "QRO (Querétaro)": re.compile(r"\bQRO\b|(?i:\bQuer[eé]taro\b)"),
@@ -27,26 +28,38 @@ MX_AIRPORT_PATTERNS = {
 }
 
 DEPARTURE_FROM_MX_RE = re.compile(
-    r"(?i:(?:from|desde|ex[- ]|departing)\s+(?:Mexico City|Ciudad de M[eé]xico|CDMX|MEX|NLU|AIFA|TLC|Toluca|QRO|Quer[eé]taro|M[eé]rida|Mexico))|"
-    r"(?:MEX|NLU|TLC|QRO|MID)\s*(?:to|a|-|–|—|→)\s*[A-Z]",
+    r"(?i:(?:from|desde|saliendo de|ex[- ]|departing|vuelos a|vuelo a|barato a)\s+(?:Mexico City|Ciudad de M[eé]xico|CDMX|MEX|NLU|AIFA|TLC|Toluca|QRO|Quer[eé]taro|M[eé]rida|M[eé]xico))|"
+    r"(?:MEX|NLU|TLC|QRO|MID)\s*(?:to|a|-|–|—|→|/)\s*[A-Z]|"
+    r"(?i:\b(?:CDMX|AICM|AIFA|Toluca|Quer[eé]taro|M[eé]rida)\b)"
 )
 
+# Cualquier aeropuerto o país de Europa
 EUROPE_DEST_RE = re.compile(
-    r"(?i:\b(?:Europe|Europa|Madrid|Barcelona|Paris|Par[ií]s|London|Londres|Rome|Roma|Milan|Mil[aá]n|"
-    r"Amsterdam|[ÁA]msterdam|Frankfurt|Munich|Lisbon|Lisboa|Istanbul|Estambul|Zurich|Vienna|Viena|"
-    r"Athens|Atenas|Dublin|Dubl[ií]n|Prague|Praga|Brussels|Bruselas|Stockholm|Estocolmo|Oslo|Warsaw)\b)|"
-    r"\b(?:MAD|BCN|CDG|LHR|FCO|MXP|AMS|FRA|MUC|LIS|IST|ZRH|VIE|ATH|DUB|PRG)\b"
+    r"(?i:\b(?:Europe|Europa|Espa[ñn]a|Spain|Madrid|Barcelona|M[aá]laga|Sevilla|Valencia|Bilbao|Palma|"
+    r"Francia|France|Par[ií]s|Lyon|Niza|Marsella|Reino Unido|UK|Londres|London|Manchester|Edimburgo|Edinburgh|"
+    r"Italia|Italy|Roma|Rome|Mil[aá]n|Venecia|Venice|Florencia|N[aá]poles|Bolonia|"
+    r"Alemania|Germany|Frankfurt|M[uú]nich|Munich|Berl[ií]n|Berlin|Hamburgo|D[uü]sseldorf|"
+    r"Pa[ií]ses Bajos|Holanda|[ÁA]msterdam|Amsterdam|B[eé]lgica|Bruselas|Brussels|"
+    r"Portugal|Lisboa|Lisbon|Oporto|Porto|Suiza|Zurich|Z[uú]rich|Ginebra|Geneva|"
+    r"Austria|Viena|Vienna|Grecia|Greece|Atenas|Athens|Santorini|Mykonos|"
+    r"Irlanda|Ireland|Dubl[ií]n|Dublin|Rep[uú]blica Checa|Praga|Prague|Polonia|Varsovia|Warsaw|Cracovia|"
+    r"Hungr[ií]a|Budapest|Croacia|Zagreb|Dubrovnik|Split|Turqu[ií]a|Turkey|Estambul|Istanbul|"
+    r"Suecia|Estocolmo|Stockholm|Noruega|Oslo|Dinamarca|Copenhague|Copenhagen|Finlandia|Helsinki|Islandia|Reikiavik|Reykjavik)\b)|"
+    r"\b(?:MAD|BCN|AGP|SVQ|VLC|BIO|PMI|CDG|ORY|NCE|LYS|LHR|LGW|MAN|EDI|FCO|MXP|VCE|NAP|BLQ|"
+    r"FRA|MUC|BER|HAM|DUS|AMS|BRU|LIS|OPO|ZRH|GVA|VIE|ATH|DUB|PRG|WAW|KRK|BUD|ZAG|DBV|IST|ARN|OSL|CPH|HEL|KEF)\b"
 )
 
+# Cualquier aeropuerto o país de Sudamérica
 SOUTH_AMERICA_DEST_RE = re.compile(
-    r"(?i:\b(?:South America|Sudam[eé]rica|Bogot[aá]|Medell[ií]n|Cartagena|Cali|Lima|Cusco|Cuzco|"
-    r"Buenos Aires|Mendoza|Bariloche|Santiago|Patagonia|S[aã]o Paulo|Rio de Janeiro|R[ií]o de Janeiro|"
-    r"Quito|Guayaquil|Gal[aá]pagos|Montevideo|Asunci[oó]n|La Paz|Santa Cruz|Brazil|Brasil|Colombia|Per[uú]|Argentina|Chile|Ecuador|Uruguay)\b)|"
-    r"\b(?:BOG|MDE|CTG|LIM|CUZ|EZE|AEP|SCL|GRU|GIG|UIO|GYE|MVD)\b"
+    r"(?i:\b(?:South America|Sudam[eé]rica|Suram[eé]rica|Colombia|Bogot[aá]|Medell[ií]n|Cartagena|Cali|Barranquilla|Santa Marta|San Andr[eé]s|"
+    r"Per[uú]|Lima|Cusco|Cuzco|Arequipa|Argentina|Buenos Aires|Mendoza|Bariloche|C[oó]rdoba|Ushuaia|Iguaz[uú]|"
+    r"Chile|Santiago|Patagonia|Atacama|Brasil|Brazil|S[aã]o Paulo|R[ií]o de Janeiro|Rio de Janeiro|Florian[oó]polis|Salvador|Recife|Fortaleza|Brasilia|"
+    r"Ecuador|Quito|Guayaquil|Gal[aá]pagos|Uruguay|Montevideo|Punta del Este|Paraguay|Asunci[oó]n|Bolivia|La Paz|Santa Cruz|Uyuni)\b)|"
+    r"\b(?:BOG|MDE|CTG|CLO|BAQ|SMR|ADZ|LIM|CUZ|AQP|EZE|AEP|MDZ|BRC|COR|USH|IGR|SCL|GRU|CGH|GIG|SDU|FLN|SSA|REC|FOR|BSB|UIO|GYE|GPS|MVD|ASU|LPB|VVI)\b"
 )
 
 ERROR_OR_PREMIUM_RE = re.compile(
-    r"\b(error fare|mistake fare|business class|first class|cheap|fare cut|roundtrip)\b",
+    r"\b(error fare|mistake fare|business class|first class|tarifa error|precio error|vuelo barato|roundtrip|redondo)\b",
     re.IGNORECASE,
 )
 
