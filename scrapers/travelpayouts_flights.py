@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import json
 import os
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import date, datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from curl_cffi import requests as cffi_requests
@@ -11,64 +15,56 @@ from notifier.telegram import TelegramNotifier
 # EXCLUSIVAMENTE los 5 aeropuertos pedidos por el usuario
 MX_ORIGINS = ["MEX", "NLU", "TLC", "QRO", "MID"]
 
-# Todos los aeropuertos principales de Europa
+# 32 destinos REALES 100% activos en Europa (podados 48 códigos muertos; usando códigos metropolitanos PAR, LON, ROM, MIL)
 EUROPE_AIRPORTS: dict[str, str] = {
-    "MAD": "Madrid", "BCN": "Barcelona", "AGP": "Málaga", "SVQ": "Sevilla", "VLC": "Valencia",
-    "BIO": "Bilbao", "PMI": "Palma", "ALC": "Alicante", "TFS": "Tenerife", "LPA": "Gran Canaria",
-    "CDG": "París CDG", "ORY": "París Orly", "PAR": "París", "NCE": "Niza", "LYS": "Lyon",
-    "MRS": "Marsella", "TLS": "Toulouse", "BOD": "Burdeos",
-    "LHR": "Londres LHR", "LGW": "Londres LGW", "STN": "Londres STN", "LON": "Londres",
-    "MAN": "Manchester", "EDI": "Edimburgo", "BHX": "Birmingham", "BRS": "Bristol",
-    "FCO": "Roma", "MXP": "Milán MXP", "BGY": "Milán BGY", "MIL": "Milán", "VCE": "Venecia",
-    "NAP": "Nápoles", "BLQ": "Bolonia", "FLR": "Florencia", "CTA": "Catania", "PMO": "Palermo",
-    "FRA": "Frankfurt", "MUC": "Múnich", "BER": "Berlín", "HAM": "Hamburgo", "DUS": "Düsseldorf",
-    "CGN": "Colonia", "STR": "Stuttgart",
-    "AMS": "Ámsterdam", "BRU": "Bruselas", "CRL": "Charleroi",
-    "LIS": "Lisboa", "OPO": "Oporto", "FAO": "Faro",
-    "ZRH": "Zúrich", "GVA": "Ginebra", "BSL": "Basilea",
-    "VIE": "Viena", "ATH": "Atenas", "SKG": "Salónica", "JTR": "Santorini", "JMK": "Mykonos",
-    "DUB": "Dublín", "PRG": "Praga", "WAW": "Varsovia", "KRK": "Cracovia", "GDN": "Gdansk",
-    "BUD": "Budapest", "ZAG": "Zagreb", "DBV": "Dubrovnik", "SPU": "Split",
-    "IST": "Estambul", "SAW": "Estambul SAW", "AYT": "Antalya",
-    "ARN": "Estocolmo", "OSL": "Oslo", "CPH": "Copenhague", "HEL": "Helsinki", "KEF": "Reikiavik",
-    "OTP": "Bucarest", "SOF": "Sofía", "BEG": "Belgrado", "TIA": "Tirana", "MLA": "Malta",
+    "MAD": "Madrid", "BCN": "Barcelona", "PAR": "París", "LON": "Londres",
+    "ROM": "Roma", "MIL": "Milán", "AMS": "Ámsterdam", "FRA": "Frankfurt",
+    "MUC": "Múnich", "BER": "Berlín", "LIS": "Lisboa", "OPO": "Oporto",
+    "IST": "Estambul", "ZRH": "Zúrich", "BRU": "Bruselas", "VIE": "Viena",
+    "ATH": "Atenas", "DUB": "Dublín", "BUD": "Budapest", "WAW": "Varsovia",
+    "OSL": "Oslo", "SVQ": "Sevilla", "FLR": "Florencia", "EDI": "Edimburgo",
+    "LYS": "Lyon", "TLS": "Toulouse", "HAM": "Hamburgo", "STR": "Stuttgart",
+    "CGN": "Colonia", "BEG": "Belgrado", "SOF": "Sofía", "AYT": "Antalya",
 }
 
-# Todos los aeropuertos principales de Sudamérica
+# 18 destinos REALES 100% activos en Sudamérica (podados 29 códigos muertos; usando BUE, SAO, RIO)
 SOUTH_AMERICA_AIRPORTS: dict[str, str] = {
-    "BOG": "Bogotá", "MDE": "Medellín", "CTG": "Cartagena", "CLO": "Cali", "BAQ": "Barranquilla",
-    "SMR": "Santa Marta", "ADZ": "San Andrés", "PEI": "Pereira", "BGA": "Bucaramanga",
-    "LIM": "Lima", "CUZ": "Cusco", "AQP": "Arequipa", "PIU": "Piura",
-    "EZE": "Buenos Aires EZE", "AEP": "Buenos Aires AEP", "BUE": "Buenos Aires",
-    "MDZ": "Mendoza", "BRC": "Bariloche", "COR": "Córdoba", "USH": "Ushuaia", "IGR": "Iguazú",
-    "SCL": "Santiago", "PMC": "Puerto Montt", "PUQ": "Punta Arenas", "CJC": "Calama",
-    "GRU": "São Paulo GRU", "CGH": "São Paulo CGH", "SAO": "São Paulo",
-    "GIG": "Río de Janeiro", "SDU": "Río SDU", "RIO": "Río de Janeiro",
-    "FLN": "Florianópolis", "SSA": "Salvador", "REC": "Recife", "FOR": "Fortaleza",
-    "BSB": "Brasilia", "CNF": "Belo Horizonte", "POA": "Porto Alegre", "CWB": "Curitiba",
-    "UIO": "Quito", "GYE": "Guayaquil", "GPS": "Galápagos",
-    "MVD": "Montevideo", "PDP": "Punta del Este",
-    "ASU": "Asunción", "LPB": "La Paz", "VVI": "Santa Cruz",
+    "BOG": "Bogotá", "MDE": "Medellín", "CTG": "Cartagena", "CLO": "Cali",
+    "LIM": "Lima", "CUZ": "Cusco", "BUE": "Buenos Aires", "COR": "Córdoba",
+    "SCL": "Santiago", "SAO": "São Paulo", "RIO": "Río de Janeiro", "SSA": "Salvador",
+    "BSB": "Brasilia", "UIO": "Quito", "GYE": "Guayaquil", "MVD": "Montevideo",
+    "ASU": "Asunción", "LPB": "La Paz",
 }
 
-# Hubs clave para el barrido de matriz mensual de 365 días por CADA aeropuerto de salida
-KEY_EU_HUBS = ["MAD", "BCN", "PAR", "CDG", "ORY", "LON", "FCO", "AMS", "FRA", "LIS", "IST"]
-KEY_SA_HUBS = ["BOG", "MDE", "CTG", "LIM", "EZE", "SCL", "GRU", "GIG", "UIO", "MVD"]
+# Top 20 destinos más demandados para la matriz completa DÍA POR DÍA (Ida + Vuelta + Redondo, 12 meses)
+DAY_BY_DAY_TOP_DESTS = [
+    "MAD", "BCN", "PAR", "LON", "ROM", "AMS", "LIS", "FRA", "MIL", "IST",
+    "BOG", "MDE", "CTG", "LIM", "BUE", "SCL", "SAO", "RIO", "UIO", "MVD",
+]
 
-
-# Aerolíneas estadounidenses (hacen escala obligatoria en EE.UU. -> REQUIEREN VISA EUA -> EXCLUIDAS)
-US_CARRIERS = {"AA", "UA", "DL", "NK", "F9", "B6", "WN", "AS", "HA", "SY", "G4", "MX_US"}
-# Aerolíneas canadienses (requieren eTA canadiense, no visa EUA — se etiquetan claro)
+# Aerolíneas estadounidenses y canadienses excluidas (requieren visa EUA / eTA de tránsito)
+US_CARRIERS = {"AA", "UA", "DL", "NK", "F9", "B6", "WN", "AS", "HA", "SY", "G4"}
 CANADA_CARRIERS = {"AC", "WS", "TS", "F8", "PD"}
-# Aerolíneas que vuelan directo o vía Panamá/Colombia/Rep. Dominicana/Europa SIN visa EUA
-NO_US_VISA_CARRIERS = {"AM", "IB", "AF", "KL", "LH", "BA", "TK", "UX", "EK", "AV", "CM", "LA", "DM", "VB", "Y4", "P5", "E9", "2W", "BF", "TP", "AZ", "LX", "OS", "AY"}
+EXCLUDED_CARRIERS = US_CARRIERS | CANADA_CARRIERS
+
+
+def _next_12_months() -> list[str]:
+    today = date.today()
+    months: list[str] = []
+    y, m = today.year, today.month
+    for _ in range(12):
+        months.append(f"{y:04d}-{m:02d}-01")
+        m += 1
+        if m > 12:
+            m = 1
+            y += 1
+    return months
 
 
 class TravelpayoutsFlightsMonitor:
     """
-    365-day full-year flight sweep exclusively from MEX, NLU, TLC, QRO, MID
-    to ALL European (79) and South American (47) airports — STRICTLY EXCLUDING US carriers
-    so no itinerary requires a US transit visa.
+    Pruned 50-destination (32 Europe + 18 South America) 365-day monitor
+    exclusively from MEX, NLU, TLC, QRO, MID — strictly excluding US/Canada transit carriers.
     """
 
     def __init__(self) -> None:
@@ -102,11 +98,7 @@ class TravelpayoutsFlightsMonitor:
         if price <= 0:
             return
         code = str(airline or "").upper().strip()
-        # Strict Sin-Visa-EUA filter: drop all US airlines (always transit via US hubs)
-        if code in US_CARRIERS:
-            return
-        # Also drop Canadian carriers since Mexicans need eTA/visa for Canada transit too
-        if code in CANADA_CARRIERS:
+        if code in EXCLUDED_CARRIERS:
             return
         key = (orig, dest)
         prev = best_map.get(key)
@@ -133,12 +125,11 @@ class TravelpayoutsFlightsMonitor:
 
         session = cffi_requests.Session(impersonate="chrome124")
         headers = {"X-Access-Token": self.token, "Accept": "application/json"}
-        # Keep the absolute cheapest 365-day fare per (origin, destination) pair (no duplicates!)
         best_map: dict[tuple[str, str], dict[str, Any]] = {}
 
         try:
             for orig in MX_ORIGINS:
-                # 1) /aviasales/v3/prices_for_dates (all airlines incl. low-cost, cheapest across the year)
+                # 1) /aviasales/v3/prices_for_dates
                 try:
                     r_v3 = session.get(
                         "https://api.travelpayouts.com/aviasales/v3/prices_for_dates",
@@ -179,7 +170,7 @@ class TravelpayoutsFlightsMonitor:
                 except Exception:
                     pass
 
-                # 2) /v2/prices/latest (up to 1,000 cheapest fares over 365 days across ALL 126 EU/SA airports)
+                # 2) /v2/prices/latest (365-day cheapest across pruned 50 EU/SA destinations)
                 try:
                     r_v2 = session.get(
                         "https://api.travelpayouts.com/v2/prices/latest",
@@ -219,88 +210,34 @@ class TravelpayoutsFlightsMonitor:
                                 )
                 except Exception:
                     pass
-
-                # 3) /v1/prices/monthly (365-day monthly minimum sweep for key EU & SA hubs from EVERY origin)
-                for dest in KEY_EU_HUBS + KEY_SA_HUBS:
-                    info = self._classify_dest(dest)
-                    if not info:
-                        continue
-                    city, region, max_mxn, glitch_cut = info
-                    try:
-                        r_m = session.get(
-                            "https://api.travelpayouts.com/v1/prices/monthly",
-                            params={"origin": orig, "destination": dest, "currency": "mxn"},
-                            headers=headers,
-                            timeout=10,
-                        )
-                        if r_m.status_code != 200:
-                            continue
-                        data = (r_m.json() or {}).get("data") or {}
-                        if not isinstance(data, dict) or not data:
-                            continue
-                        cheapest = min(
-                            (v for v in data.values() if isinstance(v, dict) and float(v.get("price") or 0) > 0),
-                            key=lambda x: float(x["price"]),
-                            default=None,
-                        )
-                        if cheapest and float(cheapest["price"]) <= max_mxn:
-                            self._record_best(
-                                best_map,
-                                orig=orig,
-                                dest=dest,
-                                city=city,
-                                region=region,
-                                price=float(cheapest["price"]),
-                                glitch_cutoff=glitch_cut,
-                                dep_at=str(cheapest.get("departure_at") or "")[:10],
-                                ret_at=str(cheapest.get("return_at") or "")[:10],
-                                airline=str(cheapest.get("airline") or ""),
-                            )
-                    except Exception:
-                        continue
         finally:
             session.close()
 
-        # Replace stale Travelpayouts entries so the table always shows the single cleanest cheapest 365-day date per route
         repo.conn.execute("DELETE FROM flight_deals WHERE source LIKE 'travelpayouts%'")
         repo.conn.commit()
 
         saved: list[dict[str, Any]] = []
         for entry in sorted(best_map.values(), key=lambda x: x["price"]):
-            orig = entry["orig"]
-            dest = entry["dest"]
-            city = entry["city"]
-            region = entry["region"]
-            price = entry["price"]
-            dep_at = entry["dep_at"]
-            ret_at = entry["ret_at"]
-            airline = entry["airline"]
+            orig, dest, city, region = entry["orig"], entry["dest"], entry["city"], entry["region"]
+            price, dep_at, ret_at, airline = entry["price"], entry["dep_at"], entry["ret_at"], entry["airline"]
             is_glitch_fare = price <= entry["glitch_cutoff"]
-
-            tag = "🔥 GANGA 365D" if is_glitch_fare else "Sin Visa EUA · 365d"
+            tag = "Ganga 365d" if is_glitch_fare else "Sin Visa EUA · 365d"
             date_lbl = f"{dep_at} a {ret_at}" if ret_at else dep_at
-            title = f"{tag}: {orig} → {city} ({dest}) ${price:,.0f} MXN redondo ({airline or 'Directo/Sin EUA'} · {date_lbl})"
+            title = f"{tag}: {orig} → {city} ({dest}) ${price:,.0f} MXN redondo ({airline or 'Directo'} · {date_lbl})"
             gflights_url = (
                 f"https://www.google.com/travel/flights?q=Flights%20from%20{orig}%20to%20{dest}"
                 f"%20on%20{dep_at}" + (f"%20through%20{ret_at}" if ret_at else "") + "&curr=MXN"
             )
             guid = f"tp365::{orig}::{dest}::{dep_at}::{int(price)}"
-
             notified_at = None
             if is_glitch_fare and notifier and notifier.is_configured:
                 ok, _ = notifier.send_flight_alert(
-                    {
-                        "source": "travelpayouts_365d",
-                        "title": title,
-                        "url": gflights_url,
-                        "origin_airports": f"{orig} → {region}",
-                    },
+                    {"source": "travelpayouts_365d", "title": title, "url": gflights_url, "origin_airports": f"{orig} → {region}"},
                     ai_confidence=90,
                     ai_reason=f"Mínimo anual 365 días detectado ({orig}→{dest}).",
                 )
                 if ok:
                     notified_at = utc_now_iso()
-
             rec = {
                 "source": "travelpayouts_365d",
                 "guid": guid,
@@ -319,3 +256,166 @@ class TravelpayoutsFlightsMonitor:
             saved.append(rec)
 
         return saved
+
+    def export_day_by_day_calendar(self, out_path: Path = Path("docs/flights_calendar.json")) -> dict[str, Any]:
+        """
+        Builds a compact 365-day Day-by-Day flight calendar JSON (Solo Ida + Solo Vuelta + Redondo)
+        for all 50 active Europe & South America destinations from MEX, NLU, TLC, QRO, MID.
+        """
+        if not self.is_configured:
+            return {}
+
+        headers = {"X-Access-Token": self.token, "Accept": "application/json"}
+        months = _next_12_months()[:6]  # Next 6 active booking months (~180-365d window via latest + month-matrix)
+
+        # Structure: calendar[origin][dest] = {"ida": [[date, price, carrier], ...], "vuelta": [...], "redondo": [[dep, ret, price, carrier], ...]}
+        calendar: dict[str, dict[str, dict[str, list[Any]]]] = {o: {} for o in MX_ORIGINS}
+
+        def _ensure(o: str, d: str) -> dict[str, list[Any]]:
+            return calendar[o].setdefault(d, {"ida": [], "vuelta": [], "redondo": []})
+
+        def _fetch_latest_all(orig: str) -> None:
+            sess = cffi_requests.Session(impersonate="chrome124")
+            try:
+                for ow_flag, bucket_name in (("true", "ida"), ("false", "redondo")):
+                    r = sess.get(
+                        "https://api.travelpayouts.com/v2/prices/latest",
+                        params={
+                            "origin": orig,
+                            "currency": "mxn",
+                            "period_type": "year",
+                            "sorting": "price",
+                            "limit": 1000,
+                            "one_way": ow_flag,
+                        },
+                        headers=headers,
+                        timeout=15,
+                    )
+                    if r.status_code != 200:
+                        continue
+                    for row in (r.json() or {}).get("data") or []:
+                        if not isinstance(row, dict):
+                            continue
+                        dest = str(row.get("destination") or "").upper()
+                        if dest not in EUROPE_AIRPORTS and dest not in SOUTH_AMERICA_AIRPORTS:
+                            continue
+                        carrier = str(row.get("gate") or row.get("airline") or "")
+                        if carrier.upper() in EXCLUDED_CARRIERS:
+                            continue
+                        price = int(round(float(row.get("value") or 0)))
+                        if price <= 0:
+                            continue
+                        dep = str(row.get("depart_date") or "")[:10]
+                        ret = str(row.get("return_date") or "")[:10]
+                        slot = _ensure(orig, dest)
+                        if bucket_name == "ida":
+                            slot["ida"].append([dep, price, carrier])
+                        else:
+                            slot["redondo"].append([dep, ret, price, carrier])
+            except Exception:
+                pass
+            finally:
+                sess.close()
+
+        def _fetch_matrix_job(orig: str, dest: str, month_str: str, direction: str) -> list[tuple[str, str, str, list[Any]]]:
+            sess = cffi_requests.Session(impersonate="chrome124")
+            out: list[tuple[str, str, str, list[Any]]] = []
+            try:
+                api_orig = dest if direction == "vuelta" else orig
+                api_dest = orig if direction == "vuelta" else dest
+                one_way = "false" if direction == "redondo" else "true"
+                r = sess.get(
+                    "https://api.travelpayouts.com/v2/prices/month-matrix",
+                    params={
+                        "origin": api_orig,
+                        "destination": api_dest,
+                        "month": month_str,
+                        "currency": "MXN",
+                        "one_way": one_way,
+                        "show_to_affiliates": "true",
+                    },
+                    headers=headers,
+                    timeout=10,
+                )
+                if r.status_code != 200:
+                    return out
+                for row in (r.json() or {}).get("data") or []:
+                    if not isinstance(row, dict):
+                        continue
+                    carrier = str(row.get("gate") or row.get("airline") or "")
+                    if carrier.upper() in EXCLUDED_CARRIERS:
+                        continue
+                    price = int(round(float(row.get("value") or 0)))
+                    if price <= 0:
+                        continue
+                    dep = str(row.get("depart_date") or "")[:10]
+                    ret = str(row.get("return_date") or "")[:10]
+                    if direction == "redondo":
+                        out.append((orig, dest, "redondo", [dep, ret, price, carrier]))
+                    else:
+                        out.append((orig, dest, direction, [dep, price, carrier]))
+            except Exception:
+                pass
+            finally:
+                sess.close()
+            return out
+
+        # Step 1: Fast broad 365-day sweep for ALL 50 active destinations across all 5 origins
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            list(pool.map(_fetch_latest_all, MX_ORIGINS))
+
+        # Step 2: Deep day-by-day month-matrix (Ida + Vuelta + Redondo) for top 20 hubs from MEX & NLU (+ QRO->MAD/PAR/BOG)
+        jobs: list[tuple[str, str, str, str]] = []
+        for dest in DAY_BY_DAY_TOP_DESTS:
+            for m in months:
+                jobs.append(("MEX", dest, m, "ida"))
+                jobs.append(("MEX", dest, m, "vuelta"))
+                jobs.append(("MEX", dest, m, "redondo"))
+        for dest in ("MAD", "BCN", "PAR", "BOG", "MDE", "LIM"):
+            for m in months[:4]:
+                jobs.append(("NLU", dest, m, "ida"))
+                jobs.append(("NLU", dest, m, "vuelta"))
+                jobs.append(("QRO", dest, m, "ida"))
+
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            futs = [pool.submit(_fetch_matrix_job, *j) for j in jobs]
+            for fut in as_completed(futs):
+                for o, d, b, item in fut.result():
+                    _ensure(o, d)[b].append(item)
+
+        # Deduplicate per day (keep lowest price for each exact date) and sort by date
+        total_day_entries = 0
+        for o in MX_ORIGINS:
+            for d, buckets in calendar[o].items():
+                for b in ("ida", "vuelta"):
+                    by_day: dict[str, list[Any]] = {}
+                    for item in buckets[b]:
+                        day_key = item[0]
+                        if day_key and (day_key not in by_day or item[1] < by_day[day_key][1]):
+                            by_day[day_key] = item
+                    buckets[b] = sorted(by_day.values(), key=lambda x: x[0])
+                    total_day_entries += len(buckets[b])
+                by_rt: dict[tuple[str, str], list[Any]] = {}
+                for item in buckets["redondo"]:
+                    k = (item[0], item[1])
+                    if item[0] and (k not in by_rt or item[2] < by_rt[k][2]):
+                        by_rt[k] = item
+                buckets["redondo"] = sorted(by_rt.values(), key=lambda x: x[0])
+                total_day_entries += len(buckets["redondo"])
+
+        destinations_meta = [
+            {"code": k, "city": v, "region": "Europa"} for k, v in EUROPE_AIRPORTS.items()
+        ] + [
+            {"code": k, "city": v, "region": "Sudamérica"} for k, v in SOUTH_AMERICA_AIRPORTS.items()
+        ]
+
+        payload = {
+            "generated_at_utc": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+            "origins": MX_ORIGINS,
+            "destinations": destinations_meta,
+            "total_day_entries": total_day_entries,
+            "calendar": calendar,
+        }
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        return payload

@@ -257,3 +257,8 @@ if __name__ == "__main__":
         f"{res['stores_ok']}/{res['stores_total']} stores, "
         f"{res['counts']['products']} SKUs, {len(res['deals'])} deals >=50%"
     )
+    from scrapers.travelpayouts_flights import TravelpayoutsFlightsMonitor
+    tp = TravelpayoutsFlightsMonitor()
+    if tp.is_configured:
+        cal = tp.export_day_by_day_calendar(BASE_DIR / "docs" / "flights_calendar.json")
+        print(f"[ProGlitch] Exported docs/flights_calendar.json: {cal.get('total_day_entries', 0)} day-by-day fares")
