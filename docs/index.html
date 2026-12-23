@@ -212,6 +212,54 @@
     .lg-search:focus { background: #fff; box-shadow: 0 0 0 3px rgba(0,113,227,0.14); }
     .meta-txt { margin-left: auto; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
+    /* Apple Liquid Glass "Mi Hub" Multi-Airport Popover */
+    .hub-wrap { position: relative; }
+    .hub-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #FFFFFF; border: 1px solid #FFFFFF;
+      box-shadow: 0 4px 14px rgba(15,23,42,0.08);
+      color: var(--ink); border-radius: var(--r-pill);
+      padding: 8px 16px; font-family: inherit;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .hub-btn:hover { box-shadow: 0 6px 18px rgba(15,23,42,0.12); transform: translateY(-1px); }
+    .hub-badge {
+      background: var(--blue-tint); color: var(--apple-blue);
+      font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: var(--r-pill);
+    }
+    .hub-pop {
+      position: absolute; top: calc(100% + 10px); left: 0; z-index: 40;
+      width: 280px; padding: 12px; border-radius: var(--r-lg);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(44px) saturate(210%);
+      -webkit-backdrop-filter: blur(44px) saturate(210%);
+      border: 1px solid #FFFFFF;
+      box-shadow: 0 24px 56px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06);
+      display: none; flex-direction: column; gap: 4px;
+    }
+    .hub-pop.open { display: flex; }
+    .hub-pop-head {
+      padding: 4px 8px 8px; border-bottom: 1px solid var(--hairline);
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11.5px; font-weight: 600; color: var(--ink-2);
+    }
+    .hub-all-link {
+      background: none; border: none; color: var(--apple-blue);
+      font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .hub-opt {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 10px; border-radius: var(--r-sm); cursor: pointer;
+      transition: background 0.14s ease; font-size: 13px; font-weight: 500; color: var(--ink);
+    }
+    .hub-opt:hover { background: rgba(15,23,42,0.045); }
+    .hub-opt-left { display: flex; align-items: center; gap: 10px; }
+    .hub-opt input[type="checkbox"] {
+      width: 17px; height: 17px; accent-color: var(--apple-blue); cursor: pointer;
+    }
+    .hub-code { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-3); }
+
     /* Tables */
     .sheet { overflow: hidden; }
     .sheet-scroll { overflow-x: auto; }
@@ -542,19 +590,28 @@
       </div>
     </section>
 
-    <!-- TAB 3: VUELOS EN MODO CALENDARIO APPLE (CUALQUIER SALIDA MX -> TODA EUROPA / TODA SUDAMÉRICA) -->
+    <!-- TAB 3: VUELOS EN MODO CALENDARIO APPLE (MI HUB -> TODA EUROPA / TODA SUDAMÉRICA) -->
     <section id="panel-flights" class="panel">
-      <div class="glass toolbar">
-        <div class="select-wrap">
-          <select class="lg-select" id="fOrigSelect" aria-label="Aeropuerto de salida">
-            <option value="ALL">Cualquier salida MX (más barato entre los 5)</option>
-            <option value="MEX">Solo desde CDMX · AICM</option>
-            <option value="NLU">Solo desde CDMX · AIFA</option>
-            <option value="TLC">Solo desde Toluca</option>
-            <option value="QRO">Solo desde Querétaro</option>
-            <option value="MID">Solo desde Mérida</option>
-          </select>
+      <div class="glass toolbar" style="position:relative;z-index:20;">
+        <div class="hub-wrap" id="hubWrap">
+          <button class="hub-btn" id="hubToggle" type="button">
+            <span>Mi Hub</span>
+            <span class="hub-badge" id="hubCount">5 aeropuertos</span>
+            <span style="font-size:10px;color:var(--ink-3)">▾</span>
+          </button>
+          <div class="hub-pop" id="hubPop" role="menu">
+            <div class="hub-pop-head">
+              <span>Salidas activas en Mi Hub</span>
+              <button class="hub-all-link" id="hubSelectAll" type="button">Activar todos</button>
+            </div>
+            <label class="hub-opt"><span class="hub-opt-left"><input type="checkbox" value="MEX" checked /> CDMX · AICM</span><span class="hub-code">MEX</span></label>
+            <label class="hub-opt"><span class="hub-opt-left"><input type="checkbox" value="NLU" checked /> CDMX · AIFA</span><span class="hub-code">NLU</span></label>
+            <label class="hub-opt"><span class="hub-opt-left"><input type="checkbox" value="TLC" checked /> Toluca</span><span class="hub-code">TLC</span></label>
+            <label class="hub-opt"><span class="hub-opt-left"><input type="checkbox" value="QRO" checked /> Querétaro</span><span class="hub-code">QRO</span></label>
+            <label class="hub-opt"><span class="hub-opt-left"><input type="checkbox" value="MID" checked /> Mérida</span><span class="hub-code">MID</span></label>
+          </div>
         </div>
+
         <div class="seg" id="fRegPills">
           <button class="seg-btn on" data-reg="all" type="button">Todos</button>
           <button class="seg-btn" data-reg="Europa" type="button">Europa (32)</button>
@@ -601,18 +658,25 @@
   </div>
 
   <script>
+    const ALL_HUB = ['MEX', 'NLU', 'TLC', 'QRO', 'MID'];
+    let savedHub = null;
+    try {
+      const raw = JSON.parse(localStorage.getItem('pg-mi-hub') || 'null');
+      if (Array.isArray(raw) && raw.length) savedHub = raw.filter((x) => ALL_HUB.includes(x));
+    } catch (_) {}
+
     const S = {
       data: null,
       cal: null,
       tab: 'radar',
       arch: 'all', tier: 'all', cat: 'all', sort: 'priority', q: '',
       pArch: 'all', pCat: 'all', pQ: '',
-      fOrig: 'ALL',        // Default: automatically picks cheapest among MEX, NLU, TLC, QRO, MID!
+      hubOrigins: new Set(savedHub && savedHub.length ? savedHub : ALL_HUB),
       fReg: 'all',
       fQ: '',
-      fDest: 'ALL_EU',     // Default: Toda Europa (any city, cheapest entry to Europe each day!)
+      fDest: 'ALL_EU',     // Default: Toda Europa
       fMode: 'ida',        // 'ida' | 'vuelta' | 'redondo'
-      fMonth: null         // Selected YYYY-MM in the visual calendar
+      fMonth: null
     };
 
     const ARCH_CATS = {
@@ -695,8 +759,46 @@
     document.getElementById('pCatFilter').addEventListener('change', (e) => { S.pCat = e.target.value; renderPromos(); });
     document.getElementById('pSearch').addEventListener('input', (e) => { S.pQ = e.target.value.trim().toLowerCase(); renderPromos(); });
 
-    // Flights filters
-    document.getElementById('fOrigSelect').addEventListener('change', (e) => { S.fOrig = e.target.value; S.fMonth = null; renderFlightExplorer(); });
+    // Mi Hub interactive multi-airport popover
+    const hubPop = document.getElementById('hubPop');
+    const hubBoxes = Array.from(hubPop.querySelectorAll('input[type="checkbox"]'));
+    function syncHubUI() {
+      hubBoxes.forEach((cb) => { cb.checked = S.hubOrigins.has(cb.value); });
+      const n = S.hubOrigins.size;
+      document.getElementById('hubCount').textContent = n === ALL_HUB.length ? '5 aeropuertos' : `${n} activo${n > 1 ? 's' : ''}`;
+      try { localStorage.setItem('pg-mi-hub', JSON.stringify([...S.hubOrigins])); } catch (_) {}
+    }
+    syncHubUI();
+
+    document.getElementById('hubToggle').addEventListener('click', (e) => {
+      e.stopPropagation();
+      hubPop.classList.toggle('open');
+    });
+    document.addEventListener('click', (e) => {
+      if (!document.getElementById('hubWrap').contains(e.target)) hubPop.classList.remove('open');
+    });
+    document.getElementById('hubSelectAll').addEventListener('click', () => {
+      S.hubOrigins = new Set(ALL_HUB);
+      syncHubUI();
+      S.fMonth = null;
+      renderFlightExplorer();
+    });
+    hubBoxes.forEach((cb) => {
+      cb.addEventListener('change', () => {
+        if (cb.checked) {
+          S.hubOrigins.add(cb.value);
+        } else if (S.hubOrigins.size > 1) {
+          S.hubOrigins.delete(cb.value);
+        } else {
+          cb.checked = true; // Keep at least 1 airport active in Mi Hub
+          return;
+        }
+        syncHubUI();
+        S.fMonth = null;
+        renderFlightExplorer();
+      });
+    });
+
     document.querySelectorAll('#fRegPills .seg-btn').forEach((b) => {
       b.addEventListener('click', () => { S.fReg = b.dataset.reg; document.querySelectorAll('#fRegPills .seg-btn').forEach((x) => x.classList.toggle('on', x === b)); renderFlightExplorer(); });
     });
@@ -770,17 +872,16 @@
       }).join('');
     }
 
-    // Aggregates cheapest fare PER DAY across all selected origins (default ALL 5 MX airports)
-    // and across all cities in Europe (ALL_EU) or South America (ALL_SA) or one city!
+    // Aggregates cheapest fare PER DAY across all checked airports in Mi Hub
     function getAggregatedDayMap(destKey, mode) {
       if (!S.cal) return {};
-      const origins = S.fOrig === 'ALL' ? S.cal.origins : [S.fOrig];
+      const origins = [...S.hubOrigins];
       const cityMap = Object.fromEntries(S.cal.destinations.map((d) => [d.code, d]));
       let targetCodes = [destKey];
       if (destKey === 'ALL_EU') targetCodes = S.cal.destinations.filter((d) => d.region === 'Europa').map((d) => d.code);
       if (destKey === 'ALL_SA') targetCodes = S.cal.destinations.filter((d) => d.region === 'Sudamérica').map((d) => d.code);
 
-      const byDay = {}; // YYYY-MM-DD -> { dep, ret, price, carrier, orig, dest, city }
+      const byDay = {};
       for (const orig of origins) {
         const origData = S.cal.calendar[orig] || {};
         for (const code of targetCodes) {
@@ -880,16 +981,18 @@
       const redCnt = Object.keys(getAggregatedDayMap(S.fDest, 'redondo')).length;
 
       const entries = Object.values(dayMap);
+      const activeList = [...S.hubOrigins];
+      const activeNames = activeList.map((o) => ORIG_SHORT[o] || o).join(', ');
       const destMeta = S.fDest === 'ALL_EU'
-        ? { city: 'Toda Europa', sub: 'Cada día muestra la ciudad europea más barata para llegar desde México (sin visa de EE.UU.)' }
+        ? { city: 'Toda Europa', sub: `Cada día muestra la ciudad europea más barata desde Mi Hub (${activeNames}) · Sin visa EE.UU.` }
         : S.fDest === 'ALL_SA'
-          ? { city: 'Toda Sudamérica', sub: 'Cada día muestra la ciudad sudamericana más barata para llegar desde México (sin visa de EE.UU.)' }
+          ? { city: 'Toda Sudamérica', sub: `Cada día muestra la ciudad sudamericana más barata desde Mi Hub (${activeNames}) · Sin visa EE.UU.` }
           : (() => {
               const obj = S.cal.destinations.find((d) => d.code === S.fDest) || { city: S.fDest, region: '' };
-              return { city: `${obj.city} (${S.fDest})`, sub: `${obj.region} · Comparando ${S.fOrig === 'ALL' ? 'los 5 aeropuertos de México (AICM, AIFA, Toluca, Querétaro, Mérida)' : ORIG_SHORT[S.fOrig]}` };
+              return { city: `${obj.city} (${S.fDest})`, sub: `${obj.region} · Buscando en Mi Hub: ${activeNames}` };
             })();
 
-      const origTitle = S.fOrig === 'ALL' ? 'México (5 aeropuertos)' : ORIG_SHORT[S.fOrig];
+      const origTitle = activeList.length === 1 ? (ORIG_SHORT[activeList[0]] || activeList[0]) : `Mi Hub (${activeList.length})`;
       const heading = S.fMode === 'vuelta' ? `${destMeta.city} → ${origTitle}` : `${origTitle} → ${destMeta.city}`;
 
       let contentHtml = '';
