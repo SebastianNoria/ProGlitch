@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import quote, urljoin
 
-from scrapers.base import PoliteHttpClient, ScrapeAttempt, normalize_product
+from scrapers.base import PoliteHttpClient, ScrapeAttempt, normalize_product, strip_html_compact
 
 
 def _parse_vtex_products(
@@ -15,6 +15,7 @@ def _parse_vtex_products(
     normalized: list[dict[str, Any]] = []
     for prod in products:
         prod_name = prod.get("productName") or prod.get("productTitle") or ""
+        prod_desc = strip_html_compact(prod.get("description") or prod.get("metaTagDescription") or "")
         link = prod.get("link") or ""
         if link.startswith("/"):
             prod_url = urljoin(base_url.rstrip("/") + "/", link.lstrip("/"))
@@ -26,7 +27,12 @@ def _parse_vtex_products(
 
         items = prod.get("items") or []
         for sku_obj in items:
-            sku_id = str(sku_obj.get("itemId") or sku_obj.get("ean") or prod.get("productId") or "")
+            raw_ean = sku_obj.get("ean")
+            if not raw_ean:
+                refs = sku_obj.get("referenceId") or []
+                if isinstance(refs, list) and refs and isinstance(refs[0], dict):
+                    raw_ean = refs[0].get("Value")
+            sku_id = str(sku_obj.get("itemId") or raw_ean or prod.get("productId") or "")
             sku_name = sku_obj.get("nameComplete") or sku_obj.get("name") or prod_name
             images = sku_obj.get("images") or []
             img_url = images[0].get("imageUrl") if images and isinstance(images[0], dict) else None
@@ -64,9 +70,12 @@ def _parse_vtex_products(
                     in_stock=in_stock,
                     url=prod_url,
                     image_url=img_url,
+                    ean=raw_ean,
+                    specs_text=prod_desc,
                     raw_payload={
                         "productId": prod.get("productId"),
                         "itemId": sku_id,
+                        "ean": raw_ean,
                         "commertialOffer": {
                             "Price": current_price,
                             "ListPrice": list_price_val,

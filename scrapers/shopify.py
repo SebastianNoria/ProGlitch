@@ -4,7 +4,7 @@ import re
 from typing import Any
 from urllib.parse import urljoin
 
-from scrapers.base import PoliteHttpClient, ScrapeAttempt, normalize_product
+from scrapers.base import PoliteHttpClient, ScrapeAttempt, normalize_product, strip_html_compact
 
 HIGH_VALUE_COLLECTION_RE = re.compile(
     r"(reloj|watch|joya|joyer|oro|cadena|anillo|diamante|brazalete|collar|"
@@ -76,6 +76,10 @@ def _parse_shopify_products(
         handle = prod.get("handle") or ""
         prod_title = prod.get("title") or ""
         prod_url = urljoin(base_url.rstrip("/") + "/", f"products/{handle}") if handle else base_url
+        prod_body = strip_html_compact(prod.get("body_html") or "")
+        tags_raw = prod.get("tags")
+        tags_str = ", ".join(tags_raw) if isinstance(tags_raw, list) else str(tags_raw or "")
+        specs_combined = " | ".join(x for x in (prod_body, tags_str[:120]) if x) or None
         images = prod.get("images") or []
         default_img = images[0].get("src") if images and isinstance(images[0], dict) else None
         variants = prod.get("variants") or []
@@ -99,10 +103,10 @@ def _parse_shopify_products(
             if list_price is not None and list_price <= price:
                 list_price = None
 
-            var_title = var.get("title") or ""
+            var_title = (var.get("title") or "").strip()
             full_title = (
                 f"{prod_title} - {var_title}"
-                if var_title and var_title.lower() != "default title"
+                if var_title and var_title.lower() not in ("default title", "default")
                 else prod_title
             )
             sku = str(var.get("sku") or var.get("id") or prod.get("id"))
@@ -123,6 +127,8 @@ def _parse_shopify_products(
                     in_stock=in_stock,
                     url=var_url,
                     image_url=img_url,
+                    ean=var.get("barcode"),
+                    specs_text=specs_combined,
                     raw_payload={"product_id": prod.get("id"), "handle": handle, "variant": var, "fx_to_mxn": fx_to_mxn},
                 )
             )

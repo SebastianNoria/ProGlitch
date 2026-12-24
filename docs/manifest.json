@@ -1,0 +1,16 @@
+{
+  "name": "ProGlitch — Arbitraje, Glitches & Vuelos",
+  "short_name": "ProGlitch",
+  "description": "Monitor en tiempo real de errores de precio, arbitraje de oro/EAN y vuelos sin visa de EE.UU.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F5F7FB",
+  "theme_color": "#F5F7FB",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230F172A'/%3E%3Ctext x='64' y='78' font-family='-apple-system,sans-serif' font-size='54' font-weight='700' fill='%23FFFFFF' text-anchor='middle'%3EPG%3C/text%3E%3C/svg%3E",
+      "sizes": "128x128",
+      "type": "image/svg+xml"
+    }
+  ]
+}

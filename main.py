@@ -18,6 +18,7 @@ from detector.arbitrage import (
     find_cross_store_arbitrage,
     update_baseline_and_detect_drops,
 )
+from detector.gold_arbitrage import find_gold_spot_arbitrage
 from detector.math_filter import MathAnomalyDetector
 from evidence.capture import capture_profeco_evidence
 from notifier.telegram import TelegramNotifier
@@ -26,6 +27,7 @@ from scrapers.flights_rss import run_flights_monitor
 from scrapers.mega_retailers import scrape_costco_mx, scrape_ikea_mx
 from scrapers.mercadolibre_oauth import MercadoLibreOAuthScraper
 from scrapers.shopify import scrape_shopify_store
+from scrapers.sitemap_delta import scan_shopify_sitemap_deltas
 from scrapers.travelpayouts_flights import TravelpayoutsFlightsMonitor
 from scrapers.vtex import scrape_vtex_store
 from scrapers.woocommerce import scrape_woocommerce_store
@@ -52,7 +54,26 @@ def _scrape_single_store(
     try:
         plat = store_cfg["platform"]
         if plat == "shopify":
-            return scrape_shopify_store(client, store_cfg, page_size=page_size, probe_only=probe_only)
+            attempts = scrape_shopify_store(client, store_cfg, page_size=page_size, probe_only=probe_only)
+            # Sitemap <lastmod> Delta Scanner on Tier-1 Shopify stores catches freshly repriced SKUs on page 50+!
+            if not probe_only and int(store_cfg.get("tier", 2)) == 1 and any(a.ok for a in attempts):
+                try:
+                    delta_items = scan_shopify_sitemap_deltas(client, store_cfg, window_minutes=45, max_delta_products=14)
+                    if delta_items:
+                        attempts.append(
+                            ScrapeAttempt(
+                                store=store_cfg["id"],
+                                platform="shopify",
+                                endpoint=f"{store_cfg['base_url'].rstrip('/')}/sitemap_products_1.xml",
+                                http_status=200,
+                                ok=True,
+                                items=delta_items,
+                                response_ms=0,
+                            )
+                        )
+                except Exception:
+                    pass
+            return attempts
         if plat == "vtex":
             return scrape_vtex_store(client, store_cfg, page_size=page_size, probe_only=probe_only)
         if plat == "costco_occ":
@@ -74,39 +95,63 @@ def process_phase2_pipeline(
 ) -> None:
     if not anomalies:
         return
-    print(f"\n[Fase 2] Evaluando {len(anomalies)} candidato(s) matemáticos con IA / Telegram / Escudo Profeco...")
+    print(f"\n[Fase 2] Evaluando {len(anomalies)} candidato(s) con IA / Reglas Deterministas / Telegram / Escudo Profeco...")
     for anomaly in anomalies:
         ev = ai_filter.evaluate_product_anomaly(anomaly)
-        if not ev.evaluated:
-            print(f"  [IA SKIP] #{anomaly['id']} ({anomaly['store']}): {ev.error}")
+        reasons_txt = str(anomaly.get("math_reasons") or "")
+        is_verified_deterministic = any(
+            t in reasons_txt
+            for t in (
+                "tipo:oro_bajo_spot",
+                "Arbitraje EAN Exacto",
+                "tipo:caida_historica",
+                "error_humano:decimal_",
+                "error_humano:digito_inicial_faltante",
+            )
+        )
+        if ev.evaluated:
+            is_real = ev.is_real_glitch
+            conf = ev.confidence
+            est_price = ev.estimated_market_price_mxn
+            reason = ev.reason
+        elif is_verified_deterministic or int(anomaly.get("math_score") or 0) >= 88:
+            # $0 Autonomous Mode: dispatch high-certainty mathematical glitches even when GEMINI_API_KEY is unset!
+            is_real = True
+            conf = min(96, max(82, int(anomaly.get("math_score") or 85)))
+            est_price = float(anomaly.get("reference_price") or anomaly.get("detected_price") or 0)
+            reason = f"Verificación matemática determinista: {reasons_txt[:140]}"
+        else:
             continue
 
         evidence_dir_str = None
         evidence_hash = None
         screenshot_path = None
 
-        if ev.is_real_glitch and ev.confidence >= 80:
-            pkg = capture_profeco_evidence(
-                anomaly,
-                raw_payload=anomaly.get("raw_payload"),
-                evidence_root=BASE_DIR / "evidence",
-            )
-            evidence_dir_str = str(pkg.evidence_dir.relative_to(BASE_DIR))
-            evidence_hash = pkg.sha256_hash
-            screenshot_path = pkg.screenshot_path
-            print(
-                f"  [PROFECO] Evidencia guardada en {evidence_dir_str} "
-                f"SHA-256={evidence_hash[:16]}..."
-            )
+        if is_real and conf >= 88:
+            try:
+                pkg = capture_profeco_evidence(
+                    anomaly,
+                    raw_payload=anomaly.get("raw_payload"),
+                    evidence_root=BASE_DIR / "evidence",
+                )
+                evidence_dir_str = str(pkg.evidence_dir.relative_to(BASE_DIR))
+                evidence_hash = pkg.sha256_hash
+                screenshot_path = pkg.screenshot_path
+                print(
+                    f"  [PROFECO] Evidencia guardada en {evidence_dir_str} "
+                    f"SHA-256={evidence_hash[:16]}..."
+                )
+            except Exception as exc:
+                print(f"  [PROFECO SKIP] #{anomaly.get('id')}: {exc}")
 
         notified_at = None
-        if ev.is_real_glitch and ev.confidence >= 75:
+        if is_real and conf >= 78:
             sent, msg = notifier.send_glitch_alert(
                 anomaly,
-                is_real_glitch=ev.is_real_glitch,
-                ai_confidence=ev.confidence,
-                ai_estimated_price=ev.estimated_market_price_mxn,
-                ai_reason=ev.reason,
+                is_real_glitch=is_real,
+                ai_confidence=conf,
+                ai_estimated_price=est_price,
+                ai_reason=reason,
                 screenshot_path=screenshot_path,
                 evidence_hash=evidence_hash,
             )
@@ -116,10 +161,10 @@ def process_phase2_pipeline(
 
         repo.update_anomaly_ai_and_evidence(
             anomaly["id"],
-            ai_is_glitch=ev.is_real_glitch,
-            ai_confidence=ev.confidence,
-            ai_estimated_market_price=ev.estimated_market_price_mxn,
-            ai_reason=ev.reason,
+            ai_is_glitch=is_real,
+            ai_confidence=conf,
+            ai_estimated_market_price=est_price,
+            ai_reason=reason,
             notified_at=notified_at,
             evidence_dir=evidence_dir_str,
             evidence_hash=evidence_hash,
@@ -133,7 +178,7 @@ def run_scrape(
     probe_only: bool = False,
     store_filter: list[str] | None = None,
     tier_filter: int | None = None,
-    max_workers: int = 10,
+    max_workers: int = 12,
 ) -> list[dict[str, Any]]:
     global_cfg = cfg.get("global", {})
     stores = [s for s in cfg.get("stores", []) if s.get("enabled", True)]
@@ -142,6 +187,17 @@ def run_scrape(
     if store_filter:
         allowed = set(store_filter)
         stores = [s for s in stores if s["id"] in allowed]
+
+    # Round-robin platform interleaving prevents burst traffic on Shopify's shared Anycast IP
+    by_plat: dict[str, list[dict[str, Any]]] = {}
+    for s in stores:
+        by_plat.setdefault(s["platform"], []).append(s)
+    interleaved: list[dict[str, Any]] = []
+    while any(by_plat.values()):
+        for p_key in list(by_plat.keys()):
+            if by_plat[p_key]:
+                interleaved.append(by_plat[p_key].pop(0))
+    stores = interleaved
 
     detector = MathAnomalyDetector(
         exclude_keywords=global_cfg.get("exclude_keywords", []),
@@ -256,21 +312,24 @@ def run_scrape(
             repo.conn, path=BASE_DIR / "data" / "price_baseline.json.gz"
         )
         arb_hits = find_cross_store_arbitrage(repo.conn)
+        gold_hits, gold_spot = find_gold_spot_arbitrage(repo.conn, max_price_to_melt_ratio=1.18)
+        spot_14k = gold_spot.get("mxn_per_gram_14k", "N/D") if gold_spot.get("ok") else "N/D"
         print(
-            f"\n[ProGlitch Insider] Histórico persistente={baseline_n} SKUs | "
-            f"Caídas históricas={len(hist_drops)} | Re-stocks={len(restocks)} | "
-            f"Arbitraje entre tiendas={len(arb_hits)}"
+            f"\n[ProGlitch Insider] Histórico={baseline_n} SKUs | "
+            f"Caídas={len(hist_drops)} | Re-stocks={len(restocks)} | "
+            f"Arbitraje EAN/Modelo={len(arb_hits)} | Oro Spot (14K=${spot_14k}/g)={len(gold_hits)}"
         )
 
         def _register_insider(hit: dict[str, Any], tag: str, ref_price: float, disc_pct: float, score: int) -> None:
-            if repo.was_anomaly_recently_recorded(hit["store"], hit["sku"], hit["current_price"], hours=24):
+            cur_p = float(hit.get("current_price") or hit.get("detected_price") or 0)
+            if cur_p <= 0 or repo.was_anomaly_recently_recorded(hit["store"], hit["sku"], cur_p, hours=24):
                 return
             rec = {
                 "store": hit["store"],
                 "sku": hit["sku"],
                 "title": hit["title"],
                 "category": hit["category"],
-                "detected_price": hit["current_price"],
+                "detected_price": cur_p,
                 "reference_price": ref_price,
                 "discount_pct": disc_pct,
                 "math_score": score,
@@ -282,12 +341,16 @@ def run_scrape(
             rec["id"] = repo.insert_anomaly(rec)
             new_anomalies.append(rec)
 
+        for gh in gold_hits[:20]:
+            if gh["price_to_melt_ratio"] <= 1.05:
+                _register_insider(gh, "tipo:oro_bajo_spot", gh["reference_price"], gh["discount_pct"], 95)
         for h in hist_drops[:40]:
             _register_insider(h, "tipo:caida_historica", h["historical_median"], h["historical_drop_pct"], 92)
         for r in restocks[:30]:
             _register_insider(r, "tipo:restock_glitch", r["historical_median"], r["restock_drop_pct"], 85)
         for a in arb_hits[:40]:
-            _register_insider(a, "tipo:arbitraje_real", a["market_median"], a["arbitrage_discount_pct"], 88)
+            tag_a = "Arbitraje EAN Exacto" if a.get("is_ean_match") else "tipo:arbitraje_real"
+            _register_insider(a, tag_a, a["market_median"], a["arbitrage_discount_pct"], 91 if a.get("is_ean_match") else 88)
 
     return new_anomalies
 

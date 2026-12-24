@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -27,11 +29,17 @@ jobs:
           cache: "pip"
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+        run: pip install -r requirements.txt
 
-      - name: Run ProGlitch Tier 1 (Top Stores, Deep Slicing + Arbitrage)
+      - name: Restore full SQLite cache so Tier 1 merges into all 160 stores
+        uses: actions/cache@v4
+        with:
+          path: data/radar.db
+          key: proglitch-db-t1-${{ github.run_id }}
+          restore-keys: |
+            proglitch-db-
+
+      - name: Run ProGlitch Tier 1 (Top Stores + Sitemap Deltas + Gold Spot + EAN Arbitrage)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || 'gemini-2.5-flash' }}
@@ -42,12 +50,20 @@ jobs:
         run: |
           python main.py --run --tier 1
 
-      - name: Export live data & persist price baseline
+      - name: Export live data & publish zero-bloat rolling commit
         run: |
           python export_pages.py
           git config user.name "ProGlitch Bot"
           git config user.email "proglitch-bot@users.noreply.github.com"
+          git fetch origin main --depth=2
           git add docs/data.json data/price_baseline.json.gz
-          git diff --cached --quiet || git commit -m "chore: Tier 1 live update [skip ci]"
-          git pull --rebase origin main || true
-          git push origin main
+          if ! git diff --cached --quiet; then
+            if [ "$(git log -1 --pretty=%an)" = "ProGlitch Bot" ]; then
+              git commit --amend -m "chore: update live ProGlitch data [skip ci]"
+              git push --force-with-lease origin main
+            else
+              git commit -m "chore: update live ProGlitch data [skip ci]"
+              git pull --rebase origin main || true
+              git push origin main
+            fi
+          fi

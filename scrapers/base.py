@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 import random
+import threading
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Optional
 
 from curl_cffi import requests as cffi_requests
+
+_SHOPIFY_ANYCAST_LOCK = threading.Lock()
+_LAST_SHOPIFY_REQ_TS = 0.0
 
 
 def utc_now_iso() -> str:
@@ -35,7 +39,7 @@ class ScrapeAttempt:
 
 
 class PoliteHttpClient:
-    """HTTP client with realistic TLS impersonation and polite 2-4s pauses."""
+    """HTTP client with realistic TLS impersonation, per-host 2-4s pauses, and global Anycast burst protection."""
 
     def __init__(
         self,
@@ -49,7 +53,14 @@ class PoliteHttpClient:
         self.session = cffi_requests.Session(impersonate="chrome")
         self._last_request_by_host: dict[str, float] = {}
 
-    def _polite_sleep(self, host: str) -> None:
+    def _polite_sleep(self, host: str, url: str = "") -> None:
+        global _LAST_SHOPIFY_REQ_TS
+        if "/products.json" in url or "/collections.json" in url or "/cart.js" in url or "sitemap_products" in url:
+            with _SHOPIFY_ANYCAST_LOCK:
+                gap = 0.24 - (time.monotonic() - _LAST_SHOPIFY_REQ_TS)
+                if gap > 0:
+                    time.sleep(gap)
+                _LAST_SHOPIFY_REQ_TS = time.monotonic()
         last = self._last_request_by_host.get(host)
         if last is not None:
             elapsed = time.monotonic() - last
@@ -66,7 +77,7 @@ class PoliteHttpClient:
         host_key: Optional[str] = None,
     ) -> tuple[Optional[int], Optional[Any], int, Optional[str]]:
         key = host_key or url.split("/")[2]
-        self._polite_sleep(key)
+        self._polite_sleep(key, url)
         headers = dict(DEFAULT_HEADERS)
         if extra_headers:
             headers.update(extra_headers)
@@ -95,8 +106,56 @@ class PoliteHttpClient:
             ms = int((time.monotonic() - t0) * 1000)
             return None, None, ms, f"Network/TLS error: {exc}"
 
+    def get_text(
+        self,
+        url: str,
+        extra_headers: Optional[dict[str, str]] = None,
+        host_key: Optional[str] = None,
+    ) -> tuple[Optional[int], Optional[str], int, Optional[str]]:
+        key = host_key or url.split("/")[2]
+        self._polite_sleep(key, url)
+        headers = dict(DEFAULT_HEADERS)
+        if extra_headers:
+            headers.update(extra_headers)
+        t0 = time.monotonic()
+        try:
+            resp = self.session.get(
+                url,
+                headers=headers,
+                timeout=self.timeout,
+                allow_redirects=True,
+            )
+            ms = int((time.monotonic() - t0) * 1000)
+            status = int(resp.status_code)
+            if status >= 400:
+                return status, None, ms, f"HTTP {status}"
+            return status, resp.text, ms, None
+        except Exception as exc:
+            ms = int((time.monotonic() - t0) * 1000)
+            return None, None, ms, f"Network/TLS error: {exc}"
+
     def close(self) -> None:
         self.session.close()
+
+
+def clean_ean(raw: Any) -> Optional[str]:
+    """Validates and normalizes a genuine 8, 12, 13, or 14-digit GTIN/EAN/UPC barcode."""
+    if not raw:
+        return None
+    s = "".join(ch for ch in str(raw).strip() if ch.isdigit())
+    if len(s) in (8, 12, 13, 14) and len(set(s)) > 2 and not s.startswith("000000"):
+        return s
+    return None
+
+
+def strip_html_compact(raw_html: Any, max_len: int = 420) -> Optional[str]:
+    """Strips HTML tags into compact whitespace-normalized text for weight/karat/spec extraction."""
+    if not raw_html:
+        return None
+    import re
+    txt = re.sub(r"<[^>]+>", " ", str(raw_html))
+    txt = " ".join(txt.split())
+    return txt[:max_len] if txt else None
 
 
 def normalize_product(
@@ -111,6 +170,8 @@ def normalize_product(
     in_stock: bool,
     url: str,
     image_url: Optional[str],
+    ean: Optional[str] = None,
+    specs_text: Optional[str] = None,
     raw_payload: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     return {
@@ -124,6 +185,8 @@ def normalize_product(
         "in_stock": bool(in_stock),
         "url": str(url).strip(),
         "image_url": str(image_url).strip() if image_url else None,
+        "ean": clean_ean(ean),
+        "specs_text": specs_text[:420] if specs_text else None,
         "scraped_at": utc_now_iso(),
         "raw_payload": raw_payload,
     }

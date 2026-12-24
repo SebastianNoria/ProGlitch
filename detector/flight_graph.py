@@ -97,8 +97,22 @@ def compute_time_expanded_optimal_routes(
                             h1,
                         )
 
+    # Snapshot original 1-ticket fares and build multi-layer storage:
+    # layered[o][d][mode][(day_or_pair, layer)] -> route_item  where layer in {'single', 'mx', 'latam', 'eu'}
+    orig_single: dict[str, dict[str, dict[str, dict[Any, list[Any]]]]] = {o: {} for o in origins}
+    layered: dict[str, dict[str, dict[str, dict[Any, list[Any]]]]] = {o: {} for o in origins}
+    for o in origins:
+        for d, buckets in single_maps[o].items():
+            os_d = orig_single[o].setdefault(d, {"ida": {}, "vuelta": {}, "redondo": {}})
+            ly_d = layered[o].setdefault(d, {"ida": {}, "vuelta": {}, "redondo": {}})
+            for mode_k in ("ida", "vuelta", "redondo"):
+                for k, val in buckets.get(mode_k, {}).items():
+                    os_d[mode_k][k] = val
+                    ly_d[mode_k][(k, "single")] = val
+
     # =========================================================================
     # PASS 1: C^(1) — 1-Hub Visa-Free Self-Transfer (Ida, Vuelta, Redondo)
+    # Preserves best route per bridge strategy ('mx', 'latam', 'eu') without overwriting!
     # =========================================================================
     for o in origins:
         for h in hub_codes:
@@ -106,9 +120,11 @@ def compute_time_expanded_optimal_routes(
             for d, b_buckets in bridge.get(h, {}).items():
                 if d == h or d not in all_dests:
                     continue
-                sm = single_maps[o].setdefault(d, {"ida": {}, "vuelta": {}, "redondo": {}})
+                os_d = orig_single[o].setdefault(d, {"ida": {}, "vuelta": {}, "redondo": {}})
+                ly_d = layered[o].setdefault(d, {"ida": {}, "vuelta": {}, "redondo": {}})
                 dest_city = _city(d)
                 region = _region(d)
+                max_cap_ida = 16500 if region == "Europa" else 8800
 
                 # 1A) SOLO IDA: orig -> h (D2 or D2-1d) + h -> dest (D2)
                 for dep2, leg2 in b_buckets["ida"].items():
@@ -117,15 +133,16 @@ def compute_time_expanded_optimal_routes(
                         continue
                     leg1, ov = f1
                     total = int(leg1[1]) + int(leg2[1])
-                    prev = sm["ida"].get(dep2)
-                    single_price = (
-                        prev[1]
-                        if (prev and len(prev) == 4)
-                        else (prev[4].get("sp") if (prev and len(prev) >= 5 and isinstance(prev[4], dict)) else None)
-                    )
-                    eu_cut = 14800 if bt in ("mx", "latam") else 10800
-                    sa_cut = 7800 if bt in ("mx", "latam") else 4800
-                    if prev is None or total < prev[1]:
+                    s_prev = os_d["ida"].get(dep2)
+                    single_price = int(s_prev[1]) if s_prev else None
+                    if single_price is None and total > max_cap_ida:
+                        continue
+                    if single_price is not None and total > int(single_price * 1.12):
+                        continue
+
+                    lkey = (dep2, bt)
+                    cur_layer = ly_d["ida"].get(lkey)
+                    if cur_layer is None or total < cur_layer[1]:
                         save = (single_price - total) if (single_price and single_price > total) else 0
                         via_obj = {
                             "h": h,
@@ -142,9 +159,12 @@ def compute_time_expanded_optimal_routes(
                             "save": save,
                         }
                         combo_carrier = f"{leg1[2]}+{leg2[2]}".strip("+")
-                        sm["ida"][dep2] = [dep2, total, combo_carrier, -2, via_obj]
-                        total_self_transfer_wins += 1
-                        if save >= 800 or (region == "Europa" and total <= eu_cut) or (region == "Sudamérica" and total <= sa_cut):
+                        ly_d["ida"][lkey] = [dep2, total, combo_carrier, -2, via_obj]
+                        if single_price is None or total < single_price:
+                            total_self_transfer_wins += 1
+                        eu_cut = 15200 if bt in ("mx", "latam") else 10800
+                        sa_cut = 8000 if bt in ("mx", "latam") else 4800
+                        if save >= 600 or (region == "Europa" and total <= eu_cut) or (region == "Sudamérica" and total <= sa_cut):
                             self_transfer_highlights.append({
                                 "mode": "ida",
                                 "orig": o,
@@ -172,13 +192,16 @@ def compute_time_expanded_optimal_routes(
                         continue
                     leg2, ov = f2
                     total = int(leg1[1]) + int(leg2[1])
-                    prev = sm["vuelta"].get(dep1)
-                    single_price = (
-                        prev[1]
-                        if (prev and len(prev) == 4)
-                        else (prev[4].get("sp") if (prev and len(prev) >= 5 and isinstance(prev[4], dict)) else None)
-                    )
-                    if prev is None or total < prev[1]:
+                    s_prev = os_d["vuelta"].get(dep1)
+                    single_price = int(s_prev[1]) if s_prev else None
+                    if single_price is None and total > max_cap_ida:
+                        continue
+                    if single_price is not None and total > int(single_price * 1.12):
+                        continue
+
+                    lkey = (dep1, bt)
+                    cur_layer = ly_d["vuelta"].get(lkey)
+                    if cur_layer is None or total < cur_layer[1]:
                         save = (single_price - total) if (single_price and single_price > total) else 0
                         via_obj = {
                             "h": h,
@@ -195,10 +218,12 @@ def compute_time_expanded_optimal_routes(
                             "save": save,
                         }
                         combo_carrier = f"{leg1[2]}+{leg2[2]}".strip("+")
-                        sm["vuelta"][dep1] = [dep1, total, combo_carrier, -2, via_obj]
-                        total_self_transfer_wins += 1
+                        ly_d["vuelta"][lkey] = [dep1, total, combo_carrier, -2, via_obj]
+                        if single_price is None or total < single_price:
+                            total_self_transfer_wins += 1
 
                 # 1C) REDONDO: feeder_ida + bridge_rt + feeder_vuelta
+                max_cap_rt = 26500 if region == "Europa" else 13500
                 for (rt_dep, rt_ret), br_rt in b_buckets["redondo"].items():
                     f_out = _best_feeder(o, h, "ida", rt_dep, (0, -1))
                     f_back = _best_feeder(o, h, "vuelta", rt_ret, (0, 1))
@@ -209,13 +234,16 @@ def compute_time_expanded_optimal_routes(
                     feeder_rt_price = int(leg_out[1]) + int(leg_back[1])
                     total = feeder_rt_price + int(br_rt[2])
                     k = (rt_dep, rt_ret)
-                    prev = sm["redondo"].get(k)
-                    single_price = (
-                        prev[2]
-                        if (prev and len(prev) == 5)
-                        else (prev[5].get("sp") if (prev and len(prev) >= 6 and isinstance(prev[5], dict)) else None)
-                    )
-                    if prev is None or total < prev[2]:
+                    s_prev = os_d["redondo"].get(k)
+                    single_price = int(s_prev[2]) if s_prev else None
+                    if single_price is None and total > max_cap_rt:
+                        continue
+                    if single_price is not None and total > int(single_price * 1.12):
+                        continue
+
+                    lkey = (k, bt)
+                    cur_layer = ly_d["redondo"].get(lkey)
+                    if cur_layer is None or total < cur_layer[2]:
                         save = (single_price - total) if (single_price and single_price > total) else 0
                         via_obj = {
                             "h": h,
@@ -228,9 +256,10 @@ def compute_time_expanded_optimal_routes(
                             "save": save,
                         }
                         combo_carrier = f"{leg_out[2]}+{br_rt[3]}".strip("+")
-                        sm["redondo"][k] = [rt_dep, rt_ret, total, combo_carrier, -2, via_obj]
-                        total_self_transfer_wins += 1
-                        if save >= 1500 or (region == "Europa" and total <= 22000) or (region == "Sudamérica" and total <= 11000):
+                        ly_d["redondo"][lkey] = [rt_dep, rt_ret, total, combo_carrier, -2, via_obj]
+                        if single_price is None or total < single_price:
+                            total_self_transfer_wins += 1
+                        if save >= 1200 or (region == "Europa" and total <= 23500) or (region == "Sudamérica" and total <= 11500):
                             self_transfer_highlights.append({
                                 "mode": "redondo",
                                 "orig": o,
@@ -252,7 +281,6 @@ def compute_time_expanded_optimal_routes(
 
     # =========================================================================
     # PASS 2: C^(2) — 2-Hub Bellman-Ford Cascade (orig -> h1 -> h2 -> dest)
-    # Example: QRO -> CUN -> MAD -> ROM (3 separate tickets when strictly cheaper!)
     # =========================================================================
     for o in origins:
         for h2 in hub_codes:
@@ -262,7 +290,8 @@ def compute_time_expanded_optimal_routes(
             for d, b_buckets in bridge.get(h2, {}).items():
                 if d == h2 or d not in all_dests:
                     continue
-                sm = single_maps[o].setdefault(d, {"ida": {}, "vuelta": {}, "redondo": {}})
+                os_d = orig_single[o].setdefault(d, {"ida": {}, "vuelta": {}, "redondo": {}})
+                ly_d = layered[o].setdefault(d, {"ida": {}, "vuelta": {}, "redondo": {}})
                 dest_city = _city(d)
                 region = _region(d)
 
@@ -275,7 +304,7 @@ def compute_time_expanded_optimal_routes(
                             continue
                         c1 = hub_arrivals.get(cand)
                         if not c1 or c1[4] == d:
-                            continue  # avoid cycle h1 == dest
+                            continue
                         if best_c1 is None or c1[0] < best_c1[0]:
                             best_c1 = c1
                             best_ov2 = abs(sh)
@@ -284,17 +313,16 @@ def compute_time_expanded_optimal_routes(
 
                     c1_tot, ov1, leg1_full, leg2_full, h1 = best_c1
                     total = c1_tot + int(leg3[1])
-                    prev = sm["ida"].get(dep3)
-                    # Only adopt 2-hop cascade if it beats current best by at least $400 MXN (or fills empty day)
-                    if prev is None or total + 400 < prev[1]:
-                        single_price = (
-                            prev[1]
-                            if (prev and len(prev) == 4)
-                            else (prev[4].get("sp") if (prev and len(prev) >= 5 and isinstance(prev[4], dict)) else None)
-                        )
+                    hub_chain = f"{h1}→{h2}"
+                    bt_chain = _bridge_type(hub_chain)
+                    s_prev = os_d["ida"].get(dep3)
+                    single_price = int(s_prev[1]) if s_prev else None
+                    lkey = (dep3, bt_chain)
+                    cur_layer = ly_d["ida"].get(lkey)
+                    # Adopt 2-hop cascade if it beats current same-strategy layer by >=$350 (or fills empty slot within budget)
+                    max_c2 = 15500 if region == "Europa" else 8200
+                    if (cur_layer is None and total <= max_c2) or (cur_layer is not None and total + 350 < cur_layer[1]):
                         save = (single_price - total) if (single_price and single_price > total) else 0
-                        hub_chain = f"{h1}→{h2}"
-                        bt_chain = _bridge_type(hub_chain)
                         legs_3 = [
                             leg1_full,
                             leg2_full,
@@ -312,10 +340,10 @@ def compute_time_expanded_optimal_routes(
                             "save": save,
                         }
                         combo_carrier = f"{leg1_full[4]}+{leg2_full[4]}+{leg3[2]}".strip("+")
-                        sm["ida"][dep3] = [dep3, total, combo_carrier, -2, via_obj]
+                        ly_d["ida"][lkey] = [dep3, total, combo_carrier, -2, via_obj]
                         total_self_transfer_wins += 1
                         total_two_hop_wins += 1
-                        if save >= 1000 or (region == "Europa" and total <= 14500) or (region == "Sudamérica" and total <= 7500):
+                        if save >= 800 or (region == "Europa" and total <= 14800) or (region == "Sudamérica" and total <= 7800):
                             self_transfer_highlights.append({
                                 "mode": "ida",
                                 "orig": o,
@@ -336,14 +364,31 @@ def compute_time_expanded_optimal_routes(
                                 "legs": legs_3,
                             })
 
+    # Build true daily minima across all layers for Z-Score & Open-Jaw, and write multi-layer entries back to single_maps
+    best_daily: dict[str, dict[str, dict[str, dict[str, list[Any]]]]] = {o: {} for o in origins}
+    for o in origins:
+        for d, ly_d in layered[o].items():
+            bd = best_daily[o].setdefault(d, {"ida": {}, "vuelta": {}})
+            sm_out = single_maps[o].setdefault(d, {"ida": {}, "vuelta": {}, "redondo": {}})
+            sm_out["ida"] = {}
+            sm_out["vuelta"] = {}
+            sm_out["redondo"] = {}
+            for mode_k in ("ida", "vuelta"):
+                for (day_k, layer_name), item in ly_d[mode_k].items():
+                    sm_out[mode_k][f"{day_k}::{layer_name}"] = item
+                    prev_b = bd[mode_k].get(day_k)
+                    if prev_b is None or int(item[1]) < int(prev_b[1]):
+                        bd[mode_k][day_k] = item
+            for (rt_pair, layer_name), item in ly_d["redondo"].items():
+                sm_out["redondo"][(rt_pair[0], rt_pair[1], layer_name)] = item
+
     # =========================================================================
-    # FORMULA C: ROBUST MAD Z-SCORE ERROR FARE DETECTOR (365-day baseline)
-    # Flags real flight glitches where P < 0.60 * Median OR Z <= -2.2
+    # FORMULA C: ROBUST MAD Z-SCORE ERROR FARE DETECTOR (365-day daily minima)
     # =========================================================================
     dest_ida_prices: dict[str, list[int]] = {}
     for o in origins:
-        for d, sm in single_maps[o].items():
-            for item in sm["ida"].values():
+        for d, bd in best_daily[o].items():
+            for item in bd["ida"].values():
                 dest_ida_prices.setdefault(d, []).append(int(item[1]))
 
     dest_stats: dict[str, tuple[float, float]] = {}
@@ -356,12 +401,12 @@ def compute_time_expanded_optimal_routes(
 
     error_fare_glitches: list[dict[str, Any]] = []
     for o in origins:
-        for d, sm in single_maps[o].items():
+        for d, bd in best_daily[o].items():
             if d not in dest_stats:
                 continue
             med, mad = dest_stats[d]
             scale = max(1.4826 * mad, 500.0)
-            for day_key, item in sm["ida"].items():
+            for day_key, item in bd["ida"].items():
                 price = int(item[1])
                 z = (price - med) / scale
                 drop_pct = round((1.0 - price / med) * 100.0, 1) if med > 0 else 0.0
@@ -389,7 +434,6 @@ def compute_time_expanded_optimal_routes(
 
     # =========================================================================
     # FORMULA B: OPEN-JAW & FREE ROUND-TRIP OPTIMIZER (7 to 21 day trips)
-    # Finds cheapest (o -> d1 on day t) + (d2 -> o on day t+L) in same region
     # =========================================================================
     open_jaw_highlights: list[dict[str, Any]] = []
     eu_gateways = ["MAD", "BCN", "PAR", "LON", "ROM", "MIL", "LIS", "AMS", "FRA"]
@@ -399,24 +443,24 @@ def compute_time_expanded_optimal_routes(
         for o in origins:
             out_best: list[tuple[int, str, str, list[Any]]] = []
             for d1 in gateways:
-                sm1 = single_maps[o].get(d1)
-                if not sm1 or not sm1["ida"]:
+                bd1 = best_daily[o].get(d1)
+                if not bd1 or not bd1["ida"]:
                     continue
-                cheapest_out = min(sm1["ida"].values(), key=lambda x: x[1])
+                cheapest_out = min(bd1["ida"].values(), key=lambda x: x[1])
                 out_best.append((int(cheapest_out[1]), d1, cheapest_out[0], cheapest_out))
             out_best.sort(key=lambda x: x[0])
 
             for p_out, d1, dep_day, item_out in out_best[:5]:
                 for d2 in gateways:
-                    sm2 = single_maps[o].get(d2)
-                    if not sm2 or not sm2["vuelta"]:
+                    bd2 = best_daily[o].get(d2)
+                    if not bd2 or not bd2["vuelta"]:
                         continue
                     best_ret: tuple[int, str, int, list[Any]] | None = None
                     for days_stay in range(7, 22):
                         ret_day = shift_day(dep_day, days_stay)
                         if not ret_day:
                             continue
-                        r_item = sm2["vuelta"].get(ret_day)
+                        r_item = bd2["vuelta"].get(ret_day)
                         if r_item and (best_ret is None or int(r_item[1]) < best_ret[0]):
                             best_ret = (int(r_item[1]), ret_day, days_stay, r_item)
                     if not best_ret:

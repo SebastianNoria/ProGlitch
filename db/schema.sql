@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS products (
     in_stock INTEGER NOT NULL DEFAULT 1,
     url TEXT NOT NULL,
     image_url TEXT,
+    ean TEXT,
+    specs_text TEXT,
     first_seen_at TEXT NOT NULL,
     last_seen_at TEXT NOT NULL,
     UNIQUE(store, sku)
@@ -19,6 +21,7 @@ CREATE TABLE IF NOT EXISTS products (
 
 CREATE INDEX IF NOT EXISTS idx_products_store_cat ON products(store, category);
 CREATE INDEX IF NOT EXISTS idx_products_price ON products(current_price);
+CREATE INDEX IF NOT EXISTS idx_products_ean ON products(ean);
 
 CREATE TABLE IF NOT EXISTS price_history (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -22,6 +22,16 @@ class RadarRepository:
     def _init_schema(self) -> None:
         self.conn.execute("PRAGMA journal_mode = WAL;")
         self.conn.execute("PRAGMA synchronous = NORMAL;")
+        # Ensure existing DBs migrate ean & specs_text before CREATE INDEX idx_products_ean runs
+        tbl_exists = self.conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='products'"
+        ).fetchone()
+        if tbl_exists:
+            cols = {r[1] for r in self.conn.execute("PRAGMA table_info(products)").fetchall()}
+            if "ean" not in cols:
+                self.conn.execute("ALTER TABLE products ADD COLUMN ean TEXT")
+            if "specs_text" not in cols:
+                self.conn.execute("ALTER TABLE products ADD COLUMN specs_text TEXT")
         schema_file = Path(__file__).parent / "schema.sql"
         sql = schema_file.read_text(encoding="utf-8")
         self.conn.executescript(sql)
@@ -83,8 +93,8 @@ class RadarRepository:
                 """
                 INSERT INTO products (
                     store, sku, title, category, current_price, list_price,
-                    currency, in_stock, url, image_url, first_seen_at, last_seen_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    currency, in_stock, url, image_url, ean, specs_text, first_seen_at, last_seen_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     item["store"],
@@ -97,6 +107,8 @@ class RadarRepository:
                     1 if item.get("in_stock", True) else 0,
                     item["url"],
                     item.get("image_url"),
+                    item.get("ean"),
+                    item.get("specs_text"),
                     now,
                     now,
                 ),
@@ -106,7 +118,9 @@ class RadarRepository:
                 """
                 UPDATE products
                 SET title = ?, category = ?, current_price = ?, list_price = ?,
-                    currency = ?, in_stock = ?, url = ?, image_url = ?, last_seen_at = ?
+                    currency = ?, in_stock = ?, url = ?, image_url = ?,
+                    ean = COALESCE(?, ean), specs_text = COALESCE(?, specs_text),
+                    last_seen_at = ?
                 WHERE store = ? AND sku = ?
                 """,
                 (
@@ -118,6 +132,8 @@ class RadarRepository:
                     1 if item.get("in_stock", True) else 0,
                     item["url"],
                     item.get("image_url"),
+                    item.get("ean"),
+                    item.get("specs_text"),
                     now,
                     item["store"],
                     item["sku"],

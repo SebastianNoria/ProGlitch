@@ -104,71 +104,145 @@ def extract_model_signature(title: str) -> str | None:
     return f"{condition}::{prefix}::{'-'.join(sorted(tokens))}"
 
 
+from detector.math_filter import is_placeholder_price
+
+
+def detect_fake_multiplier_stores(
+    conn: sqlite3.Connection,
+    min_discounted_skus: int = 20,
+    uniformity_threshold: float = 0.65,
+) -> set[str]:
+    """
+    Anti-Smoke Detector: Identifies stores running systematic fake `list_price` inflation scripts
+    (e.g. multiplying `current_price * 5.0` across hundreds of SKUs to display a fake `-80%` badge).
+    If >=65% of a store's discounted SKUs share virtually the exact same discount integer percentage
+    (within +/-1%), its `list_price` claims are flagged as artificial marketing markup.
+    """
+    rows = conn.execute(
+        """
+        SELECT store, ROUND((list_price - current_price) / list_price * 100.0, 0) AS disc_bucket, COUNT(*) AS c
+        FROM products
+        WHERE in_stock = 1
+          AND current_price > 0
+          AND list_price IS NOT NULL
+          AND list_price > current_price
+          AND list_price < 850000
+        GROUP BY store, disc_bucket
+        """
+    ).fetchall()
+
+    by_store: dict[str, dict[int, int]] = {}
+    for r in rows:
+        st = r["store"]
+        b = int(r["disc_bucket"] or 0)
+        by_store.setdefault(st, {})[b] = int(r["c"])
+
+    flagged: set[str] = set()
+    for st, buckets in by_store.items():
+        tot = sum(buckets.values())
+        if tot < min_discounted_skus:
+            continue
+        # Check max concentration within any 3-point percentage window (b-1, b, b+1) and >=50% claimed discount
+        best_cluster = 0
+        for center, cnt in buckets.items():
+            if center < 50:
+                continue
+            cluster = buckets.get(center - 1, 0) + cnt + buckets.get(center + 1, 0)
+            if cluster > best_cluster:
+                best_cluster = cluster
+        if (best_cluster / tot) >= uniformity_threshold:
+            flagged.add(st)
+    return flagged
+
+
 def find_cross_store_arbitrage(
     conn: sqlite3.Connection,
     min_discount_pct: float = 45.0,
     min_price_mxn: float = 400.0,
 ) -> list[dict[str, Any]]:
     """
-    Compares identical brand+model SKUs across DIFFERENT stores in data/radar.db.
-    Flags items priced >=45% below the cross-store median even when list_price is absent.
+    Compares identical products across DIFFERENT stores in data/radar.db using:
+      1) Tier-0 Universal Barcode Identity (`ean::<GTIN/EAN/UPC>`) — 0.0% semantic ambiguity.
+      2) Tier-1 Strict Brand+Model Fingerprint (`extract_model_signature`) when EAN is absent.
+    Flags items priced >=45% below cross-store peer median even when list_price is absent.
     """
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(products)").fetchall()}
+    ean_col = "ean" if "ean" in cols else "NULL AS ean"
     rows = conn.execute(
-        """
-        SELECT store, sku, title, category, current_price, list_price, in_stock, url, image_url
+        f"""
+        SELECT store, sku, title, category, current_price, list_price, in_stock, url, image_url, {ean_col}
         FROM products
-        WHERE in_stock = 1 AND current_price >= ?
+        WHERE in_stock = 1 AND current_price >= ? AND current_price < 850000
         """,
         (min_price_mxn,),
     ).fetchall()
 
-    buckets: dict[str, list[dict[str, Any]]] = {}
+    ean_buckets: dict[str, list[dict[str, Any]]] = {}
+    sig_buckets: dict[str, list[dict[str, Any]]] = {}
+
     for r in rows:
-        sig = extract_model_signature(r["title"])
-        if not sig:
+        d = dict(r)
+        if is_placeholder_price(d["current_price"]):
             continue
-        buckets.setdefault(sig, []).append(dict(r))
+        ean_val = (d.get("ean") or "").strip()
+        if ean_val and len(ean_val) >= 8:
+            ean_buckets.setdefault(f"ean::{ean_val}", []).append(d)
+        sig = extract_model_signature(d["title"])
+        if sig:
+            sig_buckets.setdefault(sig, []).append(d)
 
     arbitrage_hits: list[dict[str, Any]] = []
-    for sig, items in buckets.items():
-        # Must appear in at least 2 distinct stores
-        by_store: dict[str, dict[str, Any]] = {}
-        for it in items:
-            st = it["store"]
-            if st not in by_store or it["current_price"] < by_store[st]["current_price"]:
-                by_store[st] = it
-        if len(by_store) < 2:
-            continue
+    seen_store_sku: set[tuple[str, str]] = set()
 
-        store_items = list(by_store.values())
-        prices = [float(x["current_price"]) for x in store_items]
-        # Use upper median / max reference when only 2 stores so a single glitch doesn't drag median down
-        ref_price = max(prices) if len(prices) == 2 else statistics.median(prices)
-        if ref_price <= 0:
-            continue
+    def _evaluate_buckets(buckets: dict[str, list[dict[str, Any]]], is_ean: bool) -> None:
+        for sig_key, items in buckets.items():
+            by_store: dict[str, dict[str, Any]] = {}
+            for it in items:
+                st = it["store"]
+                if st not in by_store or it["current_price"] < by_store[st]["current_price"]:
+                    by_store[st] = it
+            if len(by_store) < 2:
+                continue
 
-        for it in store_items:
-            cur = float(it["current_price"])
-            drop_pct = round(((ref_price - cur) / ref_price) * 100.0, 2)
-            # Sanity guard: avoid comparing completely different capacities/accessories with >97% gap unless real
-            if drop_pct >= min_discount_pct and cur < ref_price:
-                peers = [
-                    f"{p['store']} (${p['current_price']:,.0f})"
-                    for p in store_items
-                    if p["store"] != it["store"]
-                ][:3]
-                arbitrage_hits.append(
-                    {
-                        **it,
-                        "model_signature": sig,
-                        "market_median": round(ref_price, 2),
-                        "arbitrage_discount_pct": drop_pct,
-                        "compared_stores": peers,
-                        "reason": f"Arbitraje -{drop_pct:.0f}% vs mercado ({', '.join(peers)})",
-                    }
-                )
+            store_items = list(by_store.values())
+            prices = [float(x["current_price"]) for x in store_items]
+            ref_price = max(prices) if len(prices) == 2 else statistics.median(prices)
+            if ref_price <= 0 or is_placeholder_price(ref_price):
+                continue
 
-    arbitrage_hits.sort(key=lambda x: x["arbitrage_discount_pct"], reverse=True)
+            threshold = max(35.0, min_discount_pct - 7.0) if is_ean else min_discount_pct
+            for it in store_items:
+                sk_pair = (it["store"], str(it["sku"]))
+                if sk_pair in seen_store_sku:
+                    continue
+                cur = float(it["current_price"])
+                drop_pct = round(((ref_price - cur) / ref_price) * 100.0, 2)
+                if drop_pct >= threshold and cur < ref_price and drop_pct <= 96.5:
+                    seen_store_sku.add(sk_pair)
+                    peers = [
+                        f"{p['store']} (${p['current_price']:,.0f})"
+                        for p in store_items
+                        if p["store"] != it["store"]
+                    ][:3]
+                    tag = f"Arbitraje EAN Exacto ({sig_key.split('::')[1]})" if is_ean else "Arbitraje Real"
+                    arbitrage_hits.append(
+                        {
+                            **it,
+                            "is_ean_match": is_ean,
+                            "model_signature": sig_key,
+                            "market_median": round(ref_price, 2),
+                            "arbitrage_discount_pct": drop_pct,
+                            "compared_stores": peers,
+                            "reason": f"{tag} -{drop_pct:.0f}% vs mercado ({', '.join(peers)})",
+                        }
+                    )
+
+    # 1) Exact barcode matches take precedence
+    _evaluate_buckets(ean_buckets, is_ean=True)
+    # 2) Strict model-signature matches fill remaining
+    _evaluate_buckets(sig_buckets, is_ean=False)
+
+    arbitrage_hits.sort(key=lambda x: (1 if x.get("is_ean_match") else 0, x["arbitrage_discount_pct"]), reverse=True)
     return arbitrage_hits
 
 
@@ -179,7 +253,14 @@ def load_price_baseline(path: Path = BASELINE_PATH) -> dict[str, list[Any]]:
     try:
         with gzip.open(path, "rt", encoding="utf-8") as fh:
             data = json.load(fh)
-            return data if isinstance(data, dict) else {}
+            if not isinstance(data, dict):
+                return {}
+            # Purge any legacy sentinel prices on load
+            clean: dict[str, list[Any]] = {}
+            for k, v in data.items():
+                if isinstance(v, list) and len(v) >= 4 and not is_placeholder_price(float(v[0])):
+                    clean[k] = v
+            return clean
     except Exception:
         return {}
 
@@ -201,7 +282,7 @@ def update_baseline_and_detect_drops(
         """
         SELECT store, sku, title, category, current_price, list_price, in_stock, url, image_url
         FROM products
-        WHERE current_price > 0
+        WHERE current_price > 0 AND current_price < 850000
         """
     ).fetchall()
 
@@ -209,8 +290,10 @@ def update_baseline_and_detect_drops(
     restock_glitches: list[dict[str, Any]] = []
 
     for r in rows:
-        key = f"{r['store']}::{r['sku']}"
         cur = float(r["current_price"])
+        if is_placeholder_price(cur):
+            continue
+        key = f"{r['store']}::{r['sku']}"
         in_stock = 1 if r["in_stock"] else 0
         prev = baseline.get(key)
 
@@ -221,6 +304,10 @@ def update_baseline_and_detect_drops(
                 int(prev[2]),
                 int(prev[3]),
             )
+            if is_placeholder_price(prev_median):
+                baseline[key] = [round(cur, 2), round(cur, 2), in_stock, 1]
+                continue
+
             if prev_median > 0 and in_stock == 1:
                 drop_pct = round(((prev_median - cur) / prev_median) * 100.0, 2)
                 if drop_pct >= min_historical_drop_pct:
@@ -249,7 +336,6 @@ def update_baseline_and_detect_drops(
                 new_median = prev_median
             baseline[key] = [new_median, round(cur, 2), in_stock, min(seen + 1, 999)]
         else:
-            # First time seeing this SKU: initialize baseline using max(cur, list_price) conservatively as cur
             baseline[key] = [round(cur, 2), round(cur, 2), in_stock, 1]
 
     path.parent.mkdir(parents=True, exist_ok=True)

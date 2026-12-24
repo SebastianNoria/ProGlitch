@@ -3,8 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ProGlitch — Glitches, Promociones y Vuelos en México</title>
-  <meta name="description" content="Radar de errores de precio, catálogo de promociones reales en 122 tiendas de México y calendario visual de vuelos a Toda Europa y Toda Sudamérica sin visa de EE.UU." />
+  <title>ProGlitch — Glitches, Arbitraje Oro/EAN y Vuelos en México</title>
+  <meta name="description" content="Radar en tiempo real de errores de precio, arbitraje físico de oro y códigos EAN en 160 tiendas de México, y cerebro matemático de vuelos sin visa de EE.UU." />
+  <meta name="theme-color" content="#F3F6FB" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ProGlitch" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -573,22 +578,30 @@
         <button class="nav-btn" data-tab="health" type="button">Tiendas <span class="nav-count" id="b-health">—</span></button>
       </nav>
 
-      <div class="updated-pill">
-        <span class="live-dot"></span>
-        <span id="stampUtc">En vivo</span>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="updated-pill" id="goldSpotPill" style="display:none;background:rgba(196,127,0,0.10);color:#9A6200;border:1px solid rgba(196,127,0,0.22);" title="Valor puro de fundición LBMA/COMEX en tiempo real">
+          <span id="goldSpotTxt">Oro 14K: —</span>
+        </div>
+        <button class="btn" id="pushToggleBtn" type="button" style="padding:6px 12px;font-size:12px;" title="Recibe alertas instantáneas en tu Mac o celular cuando aparezca un glitch verificado">
+          Alertas: Off
+        </button>
+        <div class="updated-pill">
+          <span class="live-dot"></span>
+          <span id="stampUtc">En vivo</span>
+        </div>
       </div>
     </header>
 
     <section class="kpis" aria-label="Resumen">
       <div class="glass kpi">
-        <span class="kpi-lbl">Glitches y errores de precio</span>
+        <span class="kpi-lbl">Glitches y arbitraje real</span>
         <span class="kpi-num red" id="k-errors">—</span>
-        <span class="kpi-sub">Caídas extremas y arbitraje</span>
+        <span class="kpi-sub">Oro spot, EAN exacto y caídas</span>
       </div>
       <div class="glass kpi">
         <span class="kpi-lbl">Promociones vigentes</span>
         <span class="kpi-num blue" id="k-promos">—</span>
-        <span class="kpi-sub">Catálogo ≥25% en todas las categorías</span>
+        <span class="kpi-sub">Catálogo ≥25% diversificado</span>
       </div>
       <div class="glass kpi">
         <span class="kpi-lbl">Tiendas conectadas</span>
@@ -598,7 +611,7 @@
       <div class="glass kpi">
         <span class="kpi-lbl">Productos vigilados</span>
         <span class="kpi-num" id="k-skus">—</span>
-        <span class="kpi-sub">Histórico guardado todos los días</span>
+        <span class="kpi-sub">Histórico persistente Anti-Humo</span>
       </div>
     </section>
 
@@ -614,6 +627,7 @@
 
         <div class="seg" id="tierPills">
           <button class="seg-btn on" data-tier="all" type="button">Cualquier nivel</button>
+          <button class="seg-btn" data-tier="verified" type="button">Verificados (Anti-Humo)</button>
           <button class="seg-btn" data-tier="error_humano" type="button">Error humano</button>
           <button class="seg-btn" data-tier="remate_fuerte" type="button">Remate ≥65%</button>
           <button class="seg-btn" data-tier="oferta_50" type="button">Oferta ≥50%</button>
@@ -847,9 +861,9 @@
     }
 
     const ARCH_CATS = {
-      oldmoney: new Set(['ropa_lujo', 'relojeria', 'lentes', 'skincare']),
+      oldmoney: new Set(['ropa_lujo', 'relojeria', 'lentes', 'skincare', 'empeno']),
       casa: new Set(['electrodomesticos', 'lavadoras', 'refrigeradores', 'parrillas', 'pantallas', 'hogar', 'herramientas']),
-      novia: new Set(['joyeria', 'skincare', 'ropa_lujo', 'relojeria', 'lentes'])
+      novia: new Set(['joyeria', 'skincare', 'ropa_lujo', 'relojeria', 'lentes', 'empeno'])
     };
 
     const ORIG_SHORT = { MEX: 'AICM', NLU: 'AIFA', TLC: 'Toluca', QRO: 'Querétaro', MID: 'Mérida' };
@@ -1019,11 +1033,12 @@
       if (!S.data) return;
       let list = S.data.deals.slice();
       if (S.arch !== 'all' && ARCH_CATS[S.arch]) list = list.filter((d) => ARCH_CATS[S.arch].has(d.category));
-      if (S.tier !== 'all') list = list.filter((d) => d.tier === S.tier);
+      if (S.tier === 'verified') list = list.filter((d) => d.verified === true || d.tier === 'error_humano');
+      else if (S.tier !== 'all') list = list.filter((d) => d.tier === S.tier);
       if (S.cat !== 'all') list = list.filter((d) => d.category === S.cat);
       if (S.q) list = list.filter((d) => (d.title + ' ' + d.store + ' ' + d.category + ' ' + d.signal).toLowerCase().includes(S.q));
 
-      if (S.sort === 'priority') list.sort((a, b) => rankOf(a.tier) - rankOf(b.tier) || b.discount_pct - a.discount_pct);
+      if (S.sort === 'priority') list.sort((a, b) => (b.verified ? 1 : 0) - (a.verified ? 1 : 0) || rankOf(a.tier) - rankOf(b.tier) || b.discount_pct - a.discount_pct);
       else if (S.sort === 'savings') list.sort((a, b) => (b.reference_price - b.detected_price) - (a.reference_price - a.detected_price));
       else if (S.sort === 'discount') list.sort((a, b) => b.discount_pct - a.discount_pct);
       else list.sort((a, b) => a.detected_price - b.detected_price);
@@ -1037,10 +1052,12 @@
       body.innerHTML = list.map((d) => {
         const sav = Math.max(0, (d.reference_price || 0) - (d.detected_price || 0));
         const cartBtn = d.cart_url ? `<a class="btn btn-primary" href="${esc(d.cart_url)}" target="_blank" rel="noopener">Al carrito</a>` : '';
+        const verBadge = d.verified ? ' · ✓ Verificado' : '';
+        const reasonTip = (d.reasons && d.reasons[0]) ? ` title="${esc(d.reasons[0])}"` : '';
         return `
           <tr>
-            <td><div class="a-title">${esc(cleanTitle(d.title))}</div><div class="a-sub">${esc(cleanStoreName(d.store))} · ${esc(cleanStoreName(d.category))}</div></td>
-            <td><span class="chip ${chipOf(d.tier)}">${esc(d.signal)}</span></td>
+            <td><div class="a-title">${esc(cleanTitle(d.title))}</div><div class="a-sub">${esc(cleanStoreName(d.store))} · ${esc(cleanStoreName(d.category))}${verBadge}</div></td>
+            <td><span class="chip ${chipOf(d.tier)}"${reasonTip}>${esc(d.signal)}</span></td>
             <td>${dropSpark(d.discount_pct, d.tier)}</td>
             <td class="num"><span class="p-now">${mxn(d.detected_price)}</span><span class="p-old">${mxn(d.reference_price)}</span></td>
             <td class="num"><span class="chip ${chipOf(d.tier)}">-${Math.round(d.discount_pct)}%</span></td>
@@ -1637,19 +1654,33 @@
         </tr>`).join('');
     }
 
-    async function boot() {
-      const [resData, resCal] = await Promise.all([
-        fetch('./data.json?t=' + Date.now()),
-        fetch('./flights_calendar.json?t=' + Date.now()).catch(() => null)
-      ]);
-      const d = await resData.json();
-      S.data = d;
-      if (resCal && resCal.ok) {
-        S.cal = await resCal.json();
-        document.getElementById('b-flights').textContent = S.cal.destinations.length;
-      }
+    let swReg = null;
+    let pushEnabled = localStorage.getItem('pg-push-alerts') === '1';
+    const seenGlitchKeys = new Set();
 
-      const errN = d.deals.filter((x) => x.tier === 'error_humano').length;
+    function syncPushBtn() {
+      const btn = document.getElementById('pushToggleBtn');
+      if (!btn) return;
+      const granted = ('Notification' in window) && Notification.permission === 'granted' && pushEnabled;
+      btn.textContent = granted ? 'Alertas: Activas' : 'Alertas: Off';
+      btn.className = granted ? 'btn btn-blue' : 'btn';
+    }
+
+    document.getElementById('pushToggleBtn').addEventListener('click', async () => {
+      if (!('Notification' in window)) return;
+      if (Notification.permission !== 'granted') {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') return;
+        pushEnabled = true;
+      } else {
+        pushEnabled = !pushEnabled;
+      }
+      localStorage.setItem('pg-push-alerts', pushEnabled ? '1' : '0');
+      syncPushBtn();
+    });
+
+    function updateDashboardMetrics(d) {
+      const errN = d.deals.filter((x) => x.tier === 'error_humano' || x.verified).length;
       const promosN = (d.promos || []).length;
       document.getElementById('k-errors').textContent = errN;
       document.getElementById('k-promos').textContent = promosN;
@@ -1658,6 +1689,65 @@
       document.getElementById('b-radar').textContent = d.deals.length;
       document.getElementById('b-promos').textContent = promosN;
       document.getElementById('stampUtc').textContent = 'Actualizado ' + d.generated_at_utc.slice(11, 16) + ' UTC';
+
+      if (d.gold_spot && d.gold_spot.mxn_per_gram_14k) {
+        const pill = document.getElementById('goldSpotPill');
+        document.getElementById('goldSpotTxt').textContent = `Oro 14K: ${mxn(d.gold_spot.mxn_per_gram_14k)}/g · 18K: ${mxn(d.gold_spot.mxn_per_gram_18k)}/g`;
+        pill.style.display = 'inline-flex';
+      }
+    }
+
+    async function pollLiveUpdates() {
+      try {
+        const res = await fetch('./data.json?t=' + Date.now());
+        if (!res.ok) return;
+        const fresh = await res.json();
+        if (!fresh || !fresh.deals) return;
+        const freshVerified = fresh.deals.filter((x) => x.tier === 'error_humano' || x.verified);
+        for (const item of freshVerified) {
+          const k = `${item.store}::${item.sku}::${item.detected_price}`;
+          if (!seenGlitchKeys.has(k)) {
+            seenGlitchKeys.add(k);
+            if (pushEnabled && ('Notification' in window) && Notification.permission === 'granted') {
+              const title = `Glitch ${item.signal}: ${mxn(item.detected_price)}`;
+              const opts = {
+                body: `${cleanTitle(item.title)} (${cleanStoreName(item.store)})`,
+                data: { url: item.cart_url || item.url }
+              };
+              if (swReg && swReg.showNotification) swReg.showNotification(title, opts);
+              else new Notification(title, opts);
+            }
+          }
+        }
+        S.data = fresh;
+        updateDashboardMetrics(fresh);
+        renderDeals();
+        renderPromos();
+        renderHealth();
+      } catch (_) {}
+    }
+
+    async function boot() {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').then((r) => { swReg = r; }).catch(() => {});
+      }
+      syncPushBtn();
+
+      const [resData, resCal] = await Promise.all([
+        fetch('./data.json?t=' + Date.now()),
+        fetch('./flights_calendar.json?t=' + Date.now()).catch(() => null)
+      ]);
+      const d = await resData.json();
+      S.data = d;
+      for (const item of (d.deals || [])) {
+        seenGlitchKeys.add(`${item.store}::${item.sku}::${item.detected_price}`);
+      }
+      if (resCal && resCal.ok) {
+        S.cal = await resCal.json();
+        document.getElementById('b-flights').textContent = S.cal.destinations.length;
+      }
+
+      updateDashboardMetrics(d);
 
       const fillSelect = (id, items) => {
         const cats = [...new Set(items.map((x) => x.category))].sort();
@@ -1676,6 +1766,9 @@
       renderPromos();
       renderFlightExplorer();
       renderHealth();
+
+      // Auto-poll live data every 3 minutes for Push-to-Cart OS notifications
+      setInterval(pollLiveUpdates, 180000);
     }
 
     boot();

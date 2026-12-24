@@ -865,7 +865,7 @@ stores:
   category: electrodomesticos
   tier: 1
   max_pages: 3
-  enabled: true
+  enabled: false
 - id: xtremechiwas
   platform: woocommerce
   base_url: https://xtremechiwas.com
@@ -879,14 +879,14 @@ stores:
   category: computo
   tier: 1
   max_pages: 3
-  enabled: true
+  enabled: false
 - id: relojeria_mx
   platform: woocommerce
   base_url: https://relojeria.com.mx
   category: relojeria
   tier: 2
   max_pages: 2
-  enabled: true
+  enabled: false
 - id: sally_mx
   platform: vtex
   base_url: https://www.sallymexico.com
@@ -1003,7 +1003,7 @@ stores:
   platform: woocommerce
   base_url: https://sealy.com.mx
   tier: 2
-  enabled: true
+  enabled: false
   category: hogar
   max_pages: 3
 - id: gandhi_mx
@@ -1103,7 +1103,7 @@ stores:
   base_url: https://lego.juguetron.mx
   tier: 1
   enabled: true
-  categories: &id004
+  categories:
   - name: gaming
     query: lego
   - name: gaming
@@ -1113,7 +1113,12 @@ stores:
   base_url: https://www.juguetron.mx
   tier: 2
   enabled: true
-  categories: *id004
+  categories:
+  - name: consolas
+    query: lego
+  - name: consolas
+    query: nintendo
+  vtex_mode: intelligent
 - id: llantas_prodynamics
   platform: vtex
   base_url: https://www.prodynamics.com.mx
@@ -1152,7 +1157,7 @@ stores:
   base_url: https://www.roberts.com.mx
   tier: 1
   enabled: true
-  categories: &id005
+  categories: &id004
   - name: ropa_lujo
     query: saco
   - name: ropa_lujo
@@ -1164,13 +1169,13 @@ stores:
   base_url: https://www.highlife.com.mx
   tier: 1
   enabled: true
-  categories: *id005
+  categories: *id004
 - id: sillas_herman_miller
   platform: vtex
   base_url: https://store.hermanmiller.com.mx
   tier: 1
   enabled: true
-  categories: &id006
+  categories: &id005
   - name: hogar
     query: silla
   - name: hogar
@@ -1180,7 +1185,7 @@ stores:
   base_url: https://www.colchasconcord.com.mx
   tier: 2
   enabled: true
-  categories: *id006
+  categories: *id005
 - id: mirage_mx
   platform: woocommerce
   base_url: https://mirage.mx
@@ -1199,7 +1204,7 @@ stores:
   platform: woocommerce
   base_url: https://restonic.com.mx
   tier: 2
-  enabled: true
+  enabled: false
   category: hogar
   max_pages: 3
 - id: rheem_mx
@@ -1209,3 +1214,393 @@ stores:
   enabled: true
   category: electrodomesticos
   max_pages: 3
+- id: atlas_colchones
+  name: Colchones Atlas
+  platform: shopify
+  base_url: https://www.colchonesatlas.com
+  enabled: true
+  tier: 1
+  collections:
+  - name: hogar
+    handle: all
+- id: bose_mx
+  name: Bose México
+  platform: shopify
+  base_url: https://www.bose.mx
+  enabled: true
+  tier: 1
+  collections:
+  - name: electronica
+    handle: all
+- id: calvinklein_mx
+  name: Calvin Klein México
+  platform: vtex
+  base_url: https://www.calvinklein.mx
+  enabled: true
+  tier: 1
+  vtex_mode: legacy
+  categories:
+  - name: ropa_lujo
+    query: camisa
+- id: cuadra_mx
+  name: Cuadra Tienda Oficial
+  platform: shopify
+  base_url: https://cuadra.com.mx
+  enabled: true
+  tier: 1
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: fujifilm_mx
+  name: Fujifilm Tienda México
+  platform: shopify
+  base_url: https://tiendafujifilm.com.mx
+  enabled: true
+  tier: 1
+  collections:
+  - name: camaras
+    handle: all
+- id: invicta_mx
+  name: Invicta México Oficial
+  platform: shopify
+  base_url: https://invictamexico.com
+  enabled: true
+  tier: 1
+  collections:
+  - name: relojeria
+    handle: all
+- id: jetstore_mx
+  name: JET Store Luxury MX
+  platform: shopify
+  base_url: https://jetstore.com.mx
+  enabled: true
+  tier: 1
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: loccitane_mx
+  name: L'Occitane México
+  platform: shopify
+  base_url: https://mx.loccitane.com
+  enabled: true
+  tier: 1
+  collections:
+  - name: skincare
+    handle: all
+- id: makita_tienda_mx
+  name: Tienda Makita México
+  platform: woocommerce
+  base_url: https://tiendamakita.com.mx
+  enabled: true
+  tier: 1
+  categories:
+  - name: herramientas
+    query: ''
+- id: mixup_mx
+  name: Mixup México
+  platform: vtex
+  base_url: https://www.mixup.com
+  enabled: true
+  tier: 1
+  vtex_mode: legacy
+  categories:
+  - name: electronica
+    query: apple
+- id: perfumesclub_mx
+  name: Arome México Perfumes Originales
+  platform: shopify
+  base_url: https://arome.mx
+  enabled: true
+  tier: 1
+  collections:
+  - name: skincare
+    handle: all
+- id: pineda_covalin
+  name: Pineda Covalin Lujo MX
+  platform: shopify
+  base_url: https://pinedacovalin.com
+  enabled: true
+  tier: 1
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: springair_mx
+  name: Spring Air México
+  platform: shopify
+  base_url: https://www.springair.com.mx
+  enabled: true
+  tier: 1
+  collections:
+  - name: hogar
+    handle: all
+- id: tiendakarcher_mx
+  name: Tienda Kärcher Oficial MX
+  platform: woocommerce
+  base_url: https://tiendakarcher.com.mx
+  enabled: true
+  tier: 1
+  categories:
+  - name: electrodomesticos
+    query: ''
+- id: transvision_bike
+  name: Transvision Bike MX
+  platform: shopify
+  base_url: https://transvisionbike.com
+  enabled: true
+  tier: 1
+  collections:
+  - name: bicicletas
+    handle: all
+- id: troncoso_mx
+  name: Muebles Troncoso
+  platform: shopify
+  base_url: https://www.mueblestroncoso.com.mx
+  enabled: true
+  tier: 1
+  collections:
+  - name: hogar
+    handle: all
+- id: aldoconti_mx
+  name: Aldo Conti
+  platform: shopify
+  base_url: https://aldoconti.com
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: bellisima_mx
+  name: Bellísima México
+  platform: shopify
+  base_url: https://bellisima.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: skincare
+    handle: all
+- id: brantano_mx
+  name: Brantano México
+  platform: shopify
+  base_url: https://brantano.com.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: champion_mx
+  name: Champion México
+  platform: shopify
+  base_url: https://www.championmexico.com.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: colchones_dormilon
+  name: Colchones Dormilón
+  platform: shopify
+  base_url: https://www.colchonesdormilon.com.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: hogar
+    handle: all
+- id: crocs_mx
+  name: Crocs México Oficial
+  platform: shopify
+  base_url: https://crocs.com.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: dermaexpress_mx
+  name: Dermaarte / DermaExpress
+  platform: shopify
+  base_url: https://dermaexpress.com.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: skincare
+    handle: all
+- id: elodea_hogar
+  name: Vianney México Hogar
+  platform: shopify
+  base_url: https://www.vianney.com.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: hogar
+    handle: all
+- id: hautboutique_mx
+  name: Haut Boutique Dermocosmética
+  platform: shopify
+  base_url: https://hautboutique.com
+  enabled: true
+  tier: 2
+  collections:
+  - name: skincare
+    handle: all
+- id: ikal_masaryk
+  name: IKAL Concept Store Masaryk
+  platform: shopify
+  base_url: https://ikalstore.com
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: ivonne_mx
+  name: Ivonne México
+  platform: shopify
+  base_url: https://www.ivonne.com
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: jeanpierre_mx
+  name: Jean Pierre Calzado Lujo
+  platform: shopify
+  base_url: https://jeanpierre.com.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: lob_mx
+  name: LOB Moda México
+  platform: shopify
+  base_url: https://www.lob.com.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: lust_mx
+  name: Lust México Sneakers
+  platform: shopify
+  base_url: https://lustmexico.com
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: micheldomit_mx
+  name: Michel Domit
+  platform: shopify
+  base_url: https://www.micheldomit.com
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: newera_mx
+  name: New Era Cap México
+  platform: shopify
+  base_url: https://www.newera.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: ninewest_mx
+  name: Nine West México
+  platform: shopify
+  base_url: https://ninewestmexico.com
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: opticaslux_mx
+  name: Ópticas Lux
+  platform: shopify
+  base_url: https://lux.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: lentes
+    handle: all
+- id: oromontealban
+  name: Oro de Monte Albán
+  platform: shopify
+  base_url: https://orodemontealban.com
+  enabled: true
+  tier: 2
+  collections:
+  - name: joyeria
+    handle: all
+- id: salomon_mx
+  name: Salomon México
+  platform: shopify
+  base_url: https://www.salomon.com.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: squalo_mx
+  name: Squalo México
+  platform: shopify
+  base_url: https://squalo.com
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
+- id: stanley_pmi_mx
+  name: Stanley 1913 Termos MX
+  platform: shopify
+  base_url: https://stanley1913.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: hogar
+    handle: all
+- id: stf_mx
+  name: STF Oficial México
+  platform: shopify
+  base_url: https://www.stf.tech
+  enabled: true
+  tier: 2
+  collections:
+  - name: electronica
+    handle: all
+- id: suavecito_mx
+  name: Suavecito Grooming MX
+  platform: shopify
+  base_url: https://suavecitopomade.com.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: skincare
+    handle: all
+- id: tonymoly_mx
+  name: TonyMoly México
+  platform: shopify
+  base_url: https://tonymoly.com.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: skincare
+    handle: all
+- id: totto_mx
+  name: Totto México
+  platform: vtex
+  base_url: https://mx.totto.com
+  enabled: true
+  tier: 2
+  vtex_mode: legacy
+  categories:
+  - name: ropa_lujo
+    query: camisa
+- id: vittorioforti_mx
+  name: Vittorio Forti
+  platform: shopify
+  base_url: https://www.vittorioforti.com.mx
+  enabled: true
+  tier: 2
+  collections:
+  - name: ropa_lujo
+    handle: all
