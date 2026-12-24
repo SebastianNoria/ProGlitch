@@ -24,7 +24,13 @@ from evidence.capture import capture_profeco_evidence
 from notifier.telegram import TelegramNotifier
 from scrapers.base import PoliteHttpClient, ScrapeAttempt
 from scrapers.flights_rss import run_flights_monitor
-from scrapers.mega_retailers import scrape_costco_mx, scrape_ikea_mx
+from scrapers.mega_retailers import (
+    scrape_costco_mx,
+    scrape_homedepot_mx,
+    scrape_ikea_mx,
+    scrape_sears_mx,
+    scrape_sodimac_mx,
+)
 from scrapers.mercadolibre_oauth import MercadoLibreOAuthScraper
 from scrapers.shopify import scrape_shopify_store
 from scrapers.sitemap_delta import scan_shopify_sitemap_deltas
@@ -80,6 +86,12 @@ def _scrape_single_store(
             return scrape_costco_mx(client, store_cfg, page_size=page_size, probe_only=probe_only)
         if plat == "ikea_search":
             return scrape_ikea_mx(client, store_cfg, page_size=page_size, probe_only=probe_only)
+        if plat == "sears_algolia":
+            return scrape_sears_mx(client, store_cfg, page_size=page_size, probe_only=probe_only)
+        if plat == "sodimac_next":
+            return scrape_sodimac_mx(client, store_cfg, page_size=page_size, probe_only=probe_only)
+        if plat == "homedepot_next":
+            return scrape_homedepot_mx(client, store_cfg, page_size=page_size, probe_only=probe_only)
         if plat == "woocommerce":
             return scrape_woocommerce_store(client, store_cfg, page_size=page_size, probe_only=probe_only)
         return []
@@ -350,7 +362,8 @@ def run_scrape(
             _register_insider(r, "tipo:restock_glitch", r["historical_median"], r["restock_drop_pct"], 85)
         for a in arb_hits[:40]:
             tag_a = "Arbitraje EAN Exacto" if a.get("is_ean_match") else "tipo:arbitraje_real"
-            _register_insider(a, tag_a, a["market_median"], a["arbitrage_discount_pct"], 91 if a.get("is_ean_match") else 88)
+            ref_a = float(a.get("second_best_price") or a.get("market_median") or 0)
+            _register_insider(a, tag_a, ref_a, a["arbitrage_discount_pct"], 91 if a.get("is_ean_match") else 88)
 
     return new_anomalies
 

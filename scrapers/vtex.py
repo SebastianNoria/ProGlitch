@@ -99,6 +99,8 @@ def _fetch_intelligent_search(
     sort_map = {
         "price_asc": "price:asc",
         "price_band_mid": "price:asc",
+        "price_band_high": "price:asc",
+        "price_band_pro": "price:asc",
         "discount_desc": "discount:desc",
         "newest": "release:desc",
     }
@@ -107,7 +109,7 @@ def _fetch_intelligent_search(
         "query": query,
         "count": page_size,
         "page": page,
-        "sort": sort_map[sort_mode],
+        "sort": sort_map.get(sort_mode, "price:asc"),
         "hideUnavailableItems": "true",
     }
     if price_range:
@@ -130,6 +132,8 @@ def _fetch_legacy_catalog(
     sort_map = {
         "price_asc": "OrderByPriceASC",
         "price_band_mid": "OrderByPriceASC",
+        "price_band_high": "OrderByPriceASC",
+        "price_band_pro": "OrderByPriceASC",
         "discount_desc": "OrderByBestDiscountDESC",
         "newest": "OrderByReleaseDateDESC",
     }
@@ -137,7 +141,7 @@ def _fetch_legacy_catalog(
     offset = (page - 1) * page_size
     params: dict[str, Any] = {
         "ft": query,
-        "O": sort_map[sort_mode],
+        "O": sort_map.get(sort_mode, "OrderByPriceASC"),
         "_from": offset,
         "_to": offset + max(0, page_size - 1),
     }
@@ -158,9 +162,10 @@ def scrape_vtex_store(
     """
     Deep-slicing VTEX extractor (50 SKUs/req, VTEX native max):
       - price_asc: cheapest items overall
-      - price_band_mid ($600-$9,000 MXN): skips cheap accessories/cables so real
-        glitched phones, TVs, and appliances surface immediately
-      - discount_desc (up to 2 pages when full): highest store discounts
+      - price_band_mid ($600-$9,000 MXN): skips cheap accessories/cables
+      - price_band_high ($9,001-$18,000 MXN) & price_band_pro ($18,001-$45,000 MXN) when deep_home=True:
+        captures full catalogs of 18kg-26kg washers, duplex refrigerators, stoves, salas, and 65"-85" TVs!
+      - discount_desc (multi-page): highest store discounts
       - newest: newly uploaded SKUs with potential decimal/typo errors
     """
     store_id = store_cfg["id"]
@@ -169,25 +174,32 @@ def scrape_vtex_store(
     categories = store_cfg.get("categories") or [{"name": "general", "query": "electronica"}]
     page_size = min(max(page_size, 50), 50)
     deep_pages = 1 if probe_only else int(store_cfg.get("deep_pages") or 2)
+    deep_home = bool(store_cfg.get("deep_home", False)) and not probe_only
     attempts: list[ScrapeAttempt] = []
 
     if probe_only:
         categories = categories[:1]
 
     resolved_mode: str | None = None if mode == "auto" else mode
+    band_ranges: dict[str, tuple[int, int]] = {
+        "price_band_mid": (600, 9000),
+        "price_band_high": (9001, 18000),
+        "price_band_pro": (18001, 45000),
+    }
 
     for cat in categories:
         cat_name = cat["name"]
         query = cat["query"]
-        sorts = (
-            ["price_asc"]
-            if probe_only
-            else ["price_asc", "price_band_mid", "discount_desc", "newest"]
-        )
+        if probe_only:
+            sorts = ["price_asc"]
+        elif deep_home:
+            sorts = ["price_asc", "price_band_mid", "price_band_high", "price_band_pro", "discount_desc", "newest"]
+        else:
+            sorts = ["price_asc", "price_band_mid", "discount_desc", "newest"]
 
         for sort_mode in sorts:
-            price_range = (600, 9000) if sort_mode == "price_band_mid" else None
-            pages_for_sort = deep_pages if sort_mode in ("discount_desc", "price_band_mid") else 1
+            price_range = band_ranges.get(sort_mode)
+            pages_for_sort = deep_pages if sort_mode in ("discount_desc", "price_band_mid", "price_band_high") else 1
 
             for page in range(1, pages_for_sort + 1):
                 raw_products = None

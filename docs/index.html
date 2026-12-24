@@ -280,16 +280,29 @@
     .ledger tbody tr:hover { background: rgba(255,255,255,0.74); }
     .ledger td { padding: 13px 16px; vertical-align: middle; }
 
-    .asset { display: flex; align-items: center; gap: 12px; min-width: 260px; max-width: 440px; }
+    .asset { display: flex; align-items: center; gap: 12px; min-width: 280px; max-width: 470px; }
+    .asset-body { min-width: 0; flex: 1; }
     .thumb {
-      width: 46px; height: 46px; flex-shrink: 0; border-radius: 13px; background: #fff;
-      border: 1px solid rgba(15,23,42,0.07); box-shadow: 0 3px 10px rgba(15,23,42,0.05);
+      width: 48px; height: 48px; flex-shrink: 0; border-radius: 13px; background: #fff;
+      border: 1px solid rgba(15,23,42,0.08); box-shadow: 0 3px 10px rgba(15,23,42,0.06);
       overflow: hidden; display: grid; place-items: center;
     }
-    .thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .thumb span { font-size: 10px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; }
+    .thumb img { width: 100%; height: 100%; object-fit: contain; padding: 2px; background: #fff; }
+    .thumb span { font-size: 10px; font-weight: 700; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.03em; }
     .a-title { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .a-sub { margin-top: 2px; font-size: 11.5px; color: var(--ink-3); }
+    .proof-sub { margin-top: 3px; font-size: 11px; font-weight: 600; color: var(--apple-blue); }
+    .gold-pill {
+      display: inline-flex; align-items: center; gap: 5px; margin-top: 4px;
+      padding: 2px 9px; border-radius: var(--r-pill);
+      font-size: 10.8px; font-weight: 700; font-variant-numeric: tabular-nums;
+      background: linear-gradient(135deg, rgba(245,158,11,0.16) 0%, rgba(251,191,36,0.08) 100%);
+      border: 1px solid rgba(217,119,6,0.28); color: #92400E;
+    }
+    .gold-pill.under-spot {
+      background: linear-gradient(135deg, rgba(14,138,78,0.16) 0%, rgba(245,158,11,0.12) 100%);
+      border-color: rgba(14,138,78,0.38); color: var(--green);
+    }
 
     .chip { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
     .chip.red { background: var(--red-tint); color: var(--red); }
@@ -626,11 +639,9 @@
         </div>
 
         <div class="seg" id="tierPills">
-          <button class="seg-btn on" data-tier="all" type="button">Cualquier nivel</button>
-          <button class="seg-btn" data-tier="verified" type="button">Verificados (Anti-Humo)</button>
-          <button class="seg-btn" data-tier="error_humano" type="button">Error humano</button>
-          <button class="seg-btn" data-tier="remate_fuerte" type="button">Remate ≥65%</button>
-          <button class="seg-btn" data-tier="oferta_50" type="button">Oferta ≥50%</button>
+          <button class="seg-btn on" data-tier="all" type="button">Todos verificados</button>
+          <button class="seg-btn" data-tier="error_humano" type="button">Arbitraje fuerte / Bajo spot</button>
+          <button class="seg-btn" data-tier="remate_fuerte" type="button">Más barato del mercado (≥25%)</button>
         </div>
 
         <div class="select-wrap">
@@ -1029,6 +1040,22 @@
       return cleanTitle(String(s || '').replace(/_/g, ' '));
     }
 
+    function renderThumb(imageUrl, category, title) {
+      const mono = esc(String(category || title || 'PG').replace(/_/g, ' ').slice(0, 3).toUpperCase());
+      if (imageUrl && /^https?:\/\//i.test(String(imageUrl))) {
+        return `<div class="thumb"><img src="${esc(imageUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.innerHTML='<span>${mono}</span>'"/></div>`;
+      }
+      return `<div class="thumb"><span>${mono}</span></div>`;
+    }
+
+    function renderGoldPill(ge) {
+      if (!ge || !ge.melt_value_mxn) return '';
+      const sp = Number(ge.vs_spot_pct || 0);
+      const sign = sp > 0 ? '+' : '';
+      const cls = ge.below_spot ? 'gold-pill under-spot' : 'gold-pill';
+      return `<div><span class="${cls}">🪙 Oro ${esc(ge.karat)}K · ${esc(ge.grams)}g · Fundición hoy: ${mxn(ge.melt_value_mxn)} (${sign}${sp}% vs spot)</span></div>`;
+    }
+
     function renderDeals() {
       if (!S.data) return;
       let list = S.data.deals.slice();
@@ -1036,27 +1063,38 @@
       if (S.tier === 'verified') list = list.filter((d) => d.verified === true || d.tier === 'error_humano');
       else if (S.tier !== 'all') list = list.filter((d) => d.tier === S.tier);
       if (S.cat !== 'all') list = list.filter((d) => d.category === S.cat);
-      if (S.q) list = list.filter((d) => (d.title + ' ' + d.store + ' ' + d.category + ' ' + d.signal).toLowerCase().includes(S.q));
+      if (S.q) list = list.filter((d) => (d.title + ' ' + d.store + ' ' + d.category + ' ' + d.signal + ' ' + (d.proof || '')).toLowerCase().includes(S.q));
 
       if (S.sort === 'priority') list.sort((a, b) => (b.verified ? 1 : 0) - (a.verified ? 1 : 0) || rankOf(a.tier) - rankOf(b.tier) || b.discount_pct - a.discount_pct);
       else if (S.sort === 'savings') list.sort((a, b) => (b.reference_price - b.detected_price) - (a.reference_price - a.detected_price));
       else if (S.sort === 'discount') list.sort((a, b) => b.discount_pct - a.discount_pct);
       else list.sort((a, b) => a.detected_price - b.detected_price);
 
-      document.getElementById('resultsMeta').textContent = `${list.length} resultados`;
+      document.getElementById('resultsMeta').textContent = `${list.length} verificados`;
       const body = document.getElementById('dealsBody');
       if (!list.length) {
-        body.innerHTML = '<tr><td colspan="7" class="empty">No encontramos productos con ese filtro.</td></tr>';
+        body.innerHTML = '<tr><td colspan="7" class="empty">No encontramos glitches verificados con ese filtro.</td></tr>';
         return;
       }
       body.innerHTML = list.map((d) => {
         const sav = Math.max(0, (d.reference_price || 0) - (d.detected_price || 0));
         const cartBtn = d.cart_url ? `<a class="btn btn-primary" href="${esc(d.cart_url)}" target="_blank" rel="noopener">Al carrito</a>` : '';
-        const verBadge = d.verified ? ' · ✓ Verificado' : '';
+        const verBadge = d.verified ? ' · ✓ Verificado vs mercado' : '';
         const reasonTip = (d.reasons && d.reasons[0]) ? ` title="${esc(d.reasons[0])}"` : '';
+        const proofLine = (!d.gold_eval && d.proof) ? `<div class="proof-sub">${esc(d.proof)}</div>` : '';
+        const goldLine = renderGoldPill(d.gold_eval);
         return `
           <tr>
-            <td><div class="a-title">${esc(cleanTitle(d.title))}</div><div class="a-sub">${esc(cleanStoreName(d.store))} · ${esc(cleanStoreName(d.category))}${verBadge}</div></td>
+            <td>
+              <div class="asset">
+                ${renderThumb(d.image_url, d.category, d.title)}
+                <div class="asset-body">
+                  <div class="a-title">${esc(cleanTitle(d.title))}</div>
+                  <div class="a-sub">${esc(cleanStoreName(d.store))} · ${esc(cleanStoreName(d.category))}${verBadge}</div>
+                  ${proofLine}${goldLine}
+                </div>
+              </div>
+            </td>
             <td><span class="chip ${chipOf(d.tier)}"${reasonTip}>${esc(d.signal)}</span></td>
             <td>${dropSpark(d.discount_pct, d.tier)}</td>
             <td class="num"><span class="p-now">${mxn(d.detected_price)}</span><span class="p-old">${mxn(d.reference_price)}</span></td>
@@ -1083,12 +1121,23 @@
       body.innerHTML = list.map((p) => {
         const sav = Math.max(0, (p.reference_price || 0) - (p.detected_price || 0));
         const cartBtn = p.cart_url ? `<a class="btn btn-primary" href="${esc(p.cart_url)}" target="_blank" rel="noopener">Al carrito</a>` : '';
+        const goldLine = renderGoldPill(p.gold_eval);
+        const discTxt = p.discount_pct >= 1 ? `-${Math.round(p.discount_pct)}%` : 'Oro Spot';
         return `
           <tr>
-            <td><div class="a-title">${esc(cleanTitle(p.title))}</div><div class="a-sub">${esc(cleanStoreName(p.store))}</div></td>
+            <td>
+              <div class="asset">
+                ${renderThumb(p.image_url, p.category, p.title)}
+                <div class="asset-body">
+                  <div class="a-title">${esc(cleanTitle(p.title))}</div>
+                  <div class="a-sub">${esc(cleanStoreName(p.store))}</div>
+                  ${goldLine}
+                </div>
+              </div>
+            </td>
             <td><span class="chip blue">${esc(cleanStoreName(p.category))}</span></td>
             <td class="num"><span class="p-now">${mxn(p.detected_price)}</span><span class="p-old">${mxn(p.reference_price)}</span></td>
-            <td class="num"><span class="chip green">-${Math.round(p.discount_pct)}%</span></td>
+            <td class="num"><span class="chip green">${discTxt}</span></td>
             <td class="num"><span class="p-save">${mxn(sav)}</span></td>
             <td class="num"><div class="btn-group">${cartBtn}<a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">Ver ↗</a></div></td>
           </tr>`;

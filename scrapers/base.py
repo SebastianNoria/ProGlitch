@@ -186,7 +186,7 @@ def normalize_product(
         "url": str(url).strip(),
         "image_url": str(image_url).strip() if image_url else None,
         "ean": clean_ean(ean),
-        "specs_text": specs_text[:420] if specs_text else None,
+        "specs_text": specs_text[:650] if specs_text else None,
         "scraped_at": utc_now_iso(),
         "raw_payload": raw_payload,
     }

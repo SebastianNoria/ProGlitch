@@ -74,15 +74,29 @@ stores:
   enabled: true
   vtex_mode: auto
   categories:
-  - name: motocicletas
-    query: motocicleta
-  - name: celulares
-    query: celular
-  - name: pantallas
-    query: pantalla
   - name: lavadoras
     query: lavadora
+  - name: refrigeradores
+    query: refrigerador
+  - name: parrillas
+    query: estufa
+  - name: pantallas
+    query: pantalla
+  - name: celulares
+    query: celular
+  - name: hogar
+    query: colchon
+  - name: hogar
+    query: sala
+  - name: hogar
+    query: comedor
+  - name: electrodomesticos
+    query: microondas
+  - name: motocicletas
+    query: motocicleta
   tier: 1
+  deep_home: true
+  deep_pages: 2
 - id: chedraui
   name: Chedraui
   platform: vtex
@@ -90,13 +104,29 @@ stores:
   enabled: true
   vtex_mode: auto
   categories:
-  - name: pantallas
-    query: pantalla
   - name: lavadoras
     query: lavadora
+  - name: refrigeradores
+    query: refrigerador
+  - name: parrillas
+    query: estufa
+  - name: pantallas
+    query: pantalla
   - name: celulares
     query: celular
+  - name: hogar
+    query: colchon
+  - name: hogar
+    query: comedor
+  - name: hogar
+    query: sala
+  - name: electrodomesticos
+    query: microondas
+  - name: electrodomesticos
+    query: aire acondicionado
   tier: 1
+  deep_home: true
+  deep_pages: 2
 - id: lamarina
   name: La Marina (Grupo Bodesa)
   platform: vtex
@@ -120,11 +150,17 @@ stores:
   categories:
   - name: lavadoras
     query: lavadora
-  - name: parrillas
-    query: parrilla
+  - name: lavadoras
+    query: secadora
   - name: refrigeradores
     query: refrigerador
+  - name: parrillas
+    query: estufa
+  - name: parrillas
+    query: parrilla
   tier: 1
+  deep_home: true
+  deep_pages: 2
 - id: maytag
   name: Maytag México
   platform: vtex
@@ -134,11 +170,17 @@ stores:
   categories:
   - name: lavadoras
     query: lavadora
+  - name: lavadoras
+    query: secadora
   - name: refrigeradores
     query: refrigerador
   - name: parrillas
+    query: estufa
+  - name: parrillas
     query: parrilla
   tier: 1
+  deep_home: true
+  deep_pages: 2
 - id: sony_mx
   name: Sony Store México
   platform: vtex
@@ -740,7 +782,6 @@ stores:
   - name: apple
     handle: apple
   tier: 2
-  base_currency: USD
 - id: rematech_apple
   name: Rematech (MacBook & Studio Display)
   platform: shopify
@@ -754,7 +795,7 @@ stores:
   name: TuCel MX (iPhone, AirPods Pro, Apple Watch)
   platform: shopify
   base_url: https://www.tucelmx.com
-  enabled: true
+  enabled: false
   collections:
   - name: apple
     handle: all
@@ -791,6 +832,14 @@ stores:
     query: lavadora
   - name: refrigeradores
     query: refrigerador
+  - name: parrillas
+    query: estufa
+  - name: hogar
+    query: colchon
+  - name: hogar
+    query: sala
+  - name: hogar
+    query: comedor
   - name: joyeria
     query: oro
   - name: relojeria
@@ -798,8 +847,9 @@ stores:
   - name: laptops
     query: laptop
   - name: electrodomesticos
-    query: cafetera
+    query: aire acondicionado
   tier: 1
+  deep_pages: 2
 - id: surtidora
   name: Surtidora Departamental
   platform: vtex
@@ -824,11 +874,30 @@ stores:
   categories:
   - name: hogar
     query: sofa
-  - name: electrodomesticos
-    query: horno
+  - name: hogar
+    query: cama
   - name: hogar
     query: colchon
+  - name: hogar
+    query: comedor
+  - name: hogar
+    query: escritorio
+  - name: hogar
+    query: ropero
+  - name: hogar
+    query: librero
+  - name: hogar
+    query: silla
+  - name: hogar
+    query: mesa
+  - name: hogar
+    query: cocina
+  - name: electrodomesticos
+    query: horno
+  - name: refrigeradores
+    query: refrigerador
   tier: 1
+  batch_size: 150
 - id: miniso_mx
   name: Miniso México
   platform: vtex
@@ -1604,3 +1673,89 @@ stores:
   collections:
   - name: ropa_lujo
     handle: all
+- id: sears_mx
+  name: Sears México
+  platform: sears_algolia
+  base_url: https://www.sears.com.mx
+  enabled: true
+  tier: 1
+  batch_size: 100
+  deep_pages: 2
+  categories:
+  - name: lavadoras
+    query: lavadora
+  - name: refrigeradores
+    query: refrigerador
+  - name: parrillas
+    query: estufa
+  - name: pantallas
+    query: pantalla
+  - name: hogar
+    query: colchon
+  - name: hogar
+    query: sala
+  - name: hogar
+    query: comedor
+  - name: celulares
+    query: iphone
+  - name: celulares
+    query: samsung galaxy
+  - name: laptops
+    query: macbook
+  - name: relojeria
+    query: reloj
+  - name: electrodomesticos
+    query: aire acondicionado
+- id: homedepot_mx
+  name: The Home Depot México
+  platform: homedepot_next
+  base_url: https://www.homedepot.com.mx
+  enabled: true
+  tier: 1
+  categories:
+  - name: lavadoras
+    query: lavadora
+  - name: refrigeradores
+    query: refrigerador
+  - name: parrillas
+    query: estufa
+  - name: parrillas
+    query: parrilla
+  - name: electrodomesticos
+    query: minisplit
+  - name: hogar
+    query: comedor
+  - name: hogar
+    query: escritorio
+  - name: hogar
+    query: mueble bano
+  - name: herramientas
+    query: taladro
+- id: sodimac_mx
+  name: Sodimac México
+  platform: sodimac_next
+  base_url: https://www.sodimac.com.mx
+  enabled: true
+  tier: 1
+  deep_pages: 2
+  categories:
+  - name: lavadoras
+    query: lavadora
+  - name: refrigeradores
+    query: refrigerador
+  - name: parrillas
+    query: estufa
+  - name: hogar
+    query: colchon
+  - name: hogar
+    query: sofa
+  - name: hogar
+    query: comedor
+  - name: hogar
+    query: escritorio
+  - name: hogar
+    query: ropero
+  - name: electrodomesticos
+    query: minisplit
+  - name: herramientas
+    query: taladro

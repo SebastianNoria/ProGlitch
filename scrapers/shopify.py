@@ -79,7 +79,7 @@ def _parse_shopify_products(
         prod_body = strip_html_compact(prod.get("body_html") or "")
         tags_raw = prod.get("tags")
         tags_str = ", ".join(tags_raw) if isinstance(tags_raw, list) else str(tags_raw or "")
-        specs_combined = " | ".join(x for x in (prod_body, tags_str[:120]) if x) or None
+        specs_combined = " | ".join(x for x in (prod_body, tags_str[:420]) if x) or None
         images = prod.get("images") or []
         default_img = images[0].get("src") if images and isinstance(images[0], dict) else None
         variants = prod.get("variants") or []
@@ -113,6 +113,15 @@ def _parse_shopify_products(
             in_stock = bool(var.get("available", True))
             feat_img = var.get("featured_image")
             img_url = feat_img.get("src") if isinstance(feat_img, dict) and feat_img.get("src") else default_img
+
+            var_specs = specs_combined
+            w_unit = str(var.get("weight_unit") or "").lower()
+            try:
+                w_val = float(var.get("weight") or 0)
+            except (TypeError, ValueError):
+                w_val = 0.0
+            if w_unit in ("g", "gr", "grams") and 0.6 <= w_val <= 180.0 and w_val not in (100.0,):
+                var_specs = f"{specs_combined or ''} | Peso:{w_val}g".strip(" |")
             var_url = f"{prod_url}?variant={var.get('id')}" if var.get("id") else prod_url
 
             normalized.append(
@@ -128,7 +137,7 @@ def _parse_shopify_products(
                     url=var_url,
                     image_url=img_url,
                     ean=var.get("barcode"),
-                    specs_text=specs_combined,
+                    specs_text=var_specs,
                     raw_payload={"product_id": prod.get("id"), "handle": handle, "variant": var, "fx_to_mxn": fx_to_mxn},
                 )
             )
@@ -152,10 +161,16 @@ def scrape_shopify_store(
     collections = list(store_cfg.get("collections") or [{"name": "general", "handle": "all"}])
     effective_limit = 20 if probe_only else min(max(page_size, 250), 250)
     explicit_cur = str(store_cfg.get("base_currency") or "").upper().strip()
-    if explicit_cur in FX_TO_MXN:
+    detected_cur, detected_fx = _detect_shopify_currency(client, base_url)
+    # Trust live /cart.js in the active session first (handles Shopify Markets GeoIP switching USD <-> MXN)
+    if detected_cur in FX_TO_MXN and detected_cur != "MXN":
+        fx_to_mxn = detected_fx
+    elif detected_cur == "MXN":
+        fx_to_mxn = 1.0
+    elif explicit_cur in FX_TO_MXN:
         fx_to_mxn = FX_TO_MXN[explicit_cur]
     else:
-        _, fx_to_mxn = _detect_shopify_currency(client, base_url)
+        fx_to_mxn = 1.0
     attempts: list[ScrapeAttempt] = []
 
     if not probe_only and len(collections) == 1 and collections[0].get("handle") == "all":
